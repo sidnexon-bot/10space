@@ -3,6 +3,11 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 3.23.0 (29. 11. 2026)
+- Počítač (od šířky 769 px): nový vzhled ve stylu Microsoft Fluent (Windows 11, WinUI 3) s červeným akcentem značky. Mica pozadí a obsahová vrstva se zaobleným rohem, levý panel jako NavigationView s plynule se posouvajícím indikátorem, příkazový panel, seznam a dlaždice souborů, karty Přehledu a Projektů, panel podrobností, nabídky a dialogy s rozostřením, Nastavení jako karty nastavení, detail projektu. Světlý i tmavý režim.
+- Písmo Segoe UI Variable, záloha Selawik (Microsoft, SIL OFL; soubory ve fonts/). Tenké posuvníky jako ve Windows 11, animace podle Fluent (náběh, zvýraznění pod kurzorem, stisk), vypnou se při omezeném pohybu.
+- Telefon a tablet beze změny. Vypnutí: odebrat fluent.css a fluent.js z index.html.
+
 ## 3.22.0 (28. 11. 2026)
 - Profilový avatar: iniciály jsou stejné jako v 10base (první a poslední slovo jména, např. ZV), v postranním panelu, na mobilním tlačítku, v menu profilu i v Nastavení.
 - Nastavení: v kartě profilu je profilová fotka z Google účtu, když ji člen má.

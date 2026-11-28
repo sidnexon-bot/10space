@@ -1,0 +1,551 @@
+/* ════════════════════════════════════════════════════════════════════
+   10space – Fluent Design (Microsoft) pro počítače
+   Vrstva nad index.html a redesign.css; platí od šířky 769 px, telefon a tablet zůstávají beze změny.
+   Vzor: Windows 11 / WinUI 3 a Fluent 2 (Mica, NavigationView, CommandBar, ListView, ContentDialog, MenuFlyout).
+   Zapnutí:  <link rel="stylesheet" href="fluent.css"> za redesign.css  +  <script src="fluent.js" defer></script>
+   Vypnutí:  odebrat tyto dva řádky.
+   Písmo Selawik (Microsoft, SIL OFL, ve složce fonts/) je záloha za Segoe UI Variable; na Windows se použije Segoe.
+   ════════════════════════════════════════════════════════════════════ */
+
+@font-face { font-family: "Selawik"; font-weight: 300; font-style: normal; font-display: swap; src: url("fonts/selawik-300.woff2") format("woff2"); }
+@font-face { font-family: "Selawik"; font-weight: 400; font-style: normal; font-display: swap; src: url("fonts/selawik-400.woff2") format("woff2"); }
+@font-face { font-family: "Selawik"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/selawik-600.woff2") format("woff2"); }
+@font-face { font-family: "Selawik"; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/selawik-700.woff2") format("woff2"); }
+
+@media (min-width: 769px) {
+
+/* ── 1) Tokeny ────────────────────────────────────────────────────────
+   --fl-* jsou hodnoty Fluent (WinUI 3, světlý a tmavý motiv). Původní proměnné aplikace se na ně
+   přemapují, takže se přebarví i prvky, které fluent.css výslovně nezmiňuje. Akcent lze změnit
+   na jednom místě (--fl-accent*); logo zůstává v červené značky 10space.                          */
+html:root body {
+  --fl-font: "Segoe UI Variable Text", "Segoe UI", "Selawik", system-ui, -apple-system, sans-serif;
+  --fl-font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", "Selawik", system-ui, sans-serif;
+
+  --fl-mica: #f3f3f3;
+  --fl-mica-tint: rgba(238, 34, 12, 0.04);
+  --fl-layer: #fafafa;
+  --fl-card: #ffffff;
+  --fl-card-stroke: rgba(0, 0, 0, 0.0578);
+  --fl-text: #1a1a1a;
+  --fl-text-2: rgba(0, 0, 0, 0.6063);
+  --fl-text-3: rgba(0, 0, 0, 0.4458);
+  --fl-text-dis: rgba(0, 0, 0, 0.3614);
+  --fl-accent: #EE220C;
+  --fl-accent-hover: color-mix(in srgb, var(--fl-accent) 90%, #fff);
+  --fl-accent-press: color-mix(in srgb, var(--fl-accent) 80%, #fff);
+  --fl-accent-text: #c81b08;
+  --fl-on-accent: #ffffff;
+  --fl-accent-soft: rgba(238, 34, 12, 0.08);
+  --fl-ctl: #ffffff;
+  --fl-ctl-hover: #f9f9f9;
+  --fl-ctl-press: #f5f5f5;
+  --fl-ctl-stroke: rgba(0, 0, 0, 0.0578);
+  --fl-ctl-stroke-bottom: rgba(0, 0, 0, 0.1622);
+  --fl-ctl-strong: rgba(0, 0, 0, 0.4458);
+  --fl-subtle-hover: rgba(0, 0, 0, 0.0373);
+  --fl-subtle-press: rgba(0, 0, 0, 0.0241);
+  --fl-divider: rgba(0, 0, 0, 0.0803);
+  --fl-flyout: rgba(252, 252, 252, 0.86);
+  --fl-flyout-stroke: rgba(0, 0, 0, 0.0578);
+  --fl-danger: #c42b1c;
+  --fl-danger-soft: rgba(196, 43, 28, 0.08);
+  --fl-ok: #0f7b0f;
+  --fl-warn: #9d5d00;
+  --fl-shadow-flyout: 0 8px 16px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.12);
+  --fl-shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.19), 0 2px 21px rgba(0, 0, 0, 0.15);
+  --fl-shadow-card: 0 1px 1px rgba(0, 0, 0, 0.03);
+  --fl-scroll: rgba(0, 0, 0, 0.4458);
+  --fl-scroll-hover: rgba(0, 0, 0, 0.6063);
+  --fl-r-ctl: 4px;
+  --fl-r-card: 8px;
+  --fl-r-overlay: 8px;
+  --fl-t-fast: 83ms;
+  --fl-t-base: 167ms;
+  --fl-t-slow: 250ms;
+  --fl-t-slower: 333ms;
+  --fl-ease: cubic-bezier(0, 0, 0, 1);          /* ControlFastOutSlowIn */
+  --fl-ease-decel: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --fl-ease-std: cubic-bezier(0.8, 0, 0.2, 1);
+
+  /* původní proměnné aplikace */
+  --bg: var(--fl-mica); --surface: var(--fl-card); --surface-2: var(--fl-subtle-hover); --surface-hover: var(--fl-ctl-hover);
+  --card: var(--fl-card); --raised: var(--fl-card); --hair: var(--fl-divider); --border: var(--fl-divider);
+  --btn-border: var(--fl-ctl-stroke); --btn-bg: var(--fl-ctl); --input-bg: var(--fl-ctl); --input-border: var(--fl-ctl-stroke);
+  --text: var(--fl-text); --muted: var(--fl-text-2); --muted-2: var(--fl-text-2);
+  --accent: var(--fl-accent); --accent-hover: var(--fl-accent-hover); --accent-text: var(--fl-accent-text); --accent-soft: var(--fl-accent-soft);
+  --overlay: rgba(0, 0, 0, 0.3); --shadow-modal: var(--fl-shadow-dialog); --shadow-card: var(--fl-shadow-card);
+  --r-card: var(--fl-r-card); --r-ctl: var(--fl-r-ctl); --radius-sm: 4px; --radius-md: 4px; --radius-lg: 8px;
+  --btn-h: 32px; --btn-h-sm: 28px; --sb-w: 264px;
+
+  font-family: var(--fl-font);
+  font-size: 14px; line-height: 20px; letter-spacing: 0;
+  color: var(--fl-text);
+  background:
+    radial-gradient(1200px 700px at 8% -10%, var(--fl-mica-tint), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(150, 90, 170, 0.03), transparent 60%),
+    var(--fl-mica);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+
+  &.dark {
+    --fl-mica: #202020;
+    --fl-mica-tint: rgba(255, 69, 58, 0.05);
+    --fl-layer: #272727;
+    --fl-card: #2d2d2d;
+    --fl-card-stroke: rgba(0, 0, 0, 0.1);
+    --fl-text: #ffffff;
+    --fl-text-2: rgba(255, 255, 255, 0.7863);
+    --fl-text-3: rgba(255, 255, 255, 0.5442);
+    --fl-text-dis: rgba(255, 255, 255, 0.3628);
+    --fl-accent: #ff5a4d;
+    --fl-accent-hover: color-mix(in srgb, var(--fl-accent) 90%, #000);
+    --fl-accent-press: color-mix(in srgb, var(--fl-accent) 80%, #000);
+    --fl-accent-text: #ff9a90;
+    --fl-on-accent: #000000;
+    --fl-accent-soft: rgba(255, 90, 77, 0.14);
+    --fl-ctl: #373737;
+    --fl-ctl-hover: #3d3d3d;
+    --fl-ctl-press: #323232;
+    --fl-ctl-stroke: rgba(255, 255, 255, 0.0698);
+    --fl-ctl-stroke-bottom: rgba(255, 255, 255, 0.0698);
+    --fl-ctl-strong: rgba(255, 255, 255, 0.5442);
+    --fl-subtle-hover: rgba(255, 255, 255, 0.0605);
+    --fl-subtle-press: rgba(255, 255, 255, 0.0326);
+    --fl-divider: rgba(255, 255, 255, 0.0837);
+    --fl-flyout: rgba(44, 44, 44, 0.88);
+    --fl-flyout-stroke: rgba(0, 0, 0, 0.2);
+    --fl-danger: #ff99a4;
+    --fl-danger-soft: rgba(255, 153, 164, 0.1);
+    --fl-ok: #6ccb5f;
+    --fl-warn: #fce100;
+    --fl-shadow-flyout: 0 8px 16px rgba(0, 0, 0, 0.26), 0 0 2px rgba(0, 0, 0, 0.24);
+    --fl-shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.37), 0 2px 21px rgba(0, 0, 0, 0.3);
+    --fl-shadow-card: none;
+    --fl-scroll: rgba(255, 255, 255, 0.5442);
+    --fl-scroll-hover: rgba(255, 255, 255, 0.786);
+    --overlay: rgba(0, 0, 0, 0.5);
+    --accent-soft: var(--fl-accent-soft);
+    --surface-2: var(--fl-subtle-hover);
+  }
+}
+/* html má inline barvu od přepínače motivu (settings.js); proto !important */
+html:root:has(body.dark) { background: #202020 !important; }
+html:root:not(:has(body.dark)) { background: #f3f3f3 !important; }
+
+/* ── 2) Posuvníky (Windows 11: tenká čára, která se při najetí rozšíří) ─── */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar { width: 14px; height: 14px; background: transparent; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  ::-webkit-scrollbar-thumb {
+    min-height: 44px; min-width: 44px; border-radius: 10px; background-color: var(--fl-scroll, rgba(0,0,0,.45));
+    background-clip: padding-box; border: 6px solid transparent;
+    transition: border-width var(--fl-t-base, 167ms) cubic-bezier(0, 0, 0, 1), background-color var(--fl-t-base, 167ms) linear;
+  }
+  ::-webkit-scrollbar:hover ::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb:hover { border-width: 4px; background-color: var(--fl-scroll-hover, rgba(0,0,0,.6)); }
+  ::-webkit-scrollbar-thumb:active { border-width: 4px; background-color: var(--fl-scroll-hover, rgba(0,0,0,.6)); }
+}
+@supports not selector(::-webkit-scrollbar) {
+  html:root body * { scrollbar-width: thin; scrollbar-color: var(--fl-scroll, rgba(0,0,0,.45)) transparent; }
+}
+html:root body.dark { color-scheme: dark; }
+html:root body:not(.dark) { color-scheme: light; }
+
+/* Specificita: starší pravidla v redesign.css (Apple) mají selektory s #id a desítkami :not(), proto je rodič záměrně těžký. */
+html:root:root:root:root:root:root:root:root:root body#body {
+
+/* ── 3) Základ: písmo, výběr textu, zaostření z klávesnice ────────────── */
+  button, input, select, textarea { font-family: var(--fl-font); }
+  h1, h2, h3, .modal h2 { font-family: var(--fl-font-display); letter-spacing: 0; }
+  ::selection { background: color-mix(in srgb, var(--fl-accent) 28%, transparent); }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--fl-text); outline-offset: 2px; border-radius: 4px; transition: outline-offset var(--fl-t-fast) var(--fl-ease); }
+  input:focus-visible, textarea:focus-visible, select:focus-visible, .field:focus-visible { outline: none; }
+  #app-screen { background: transparent; }
+  &.dark .app-body, &.dark .content-area, &.dark #content-area, &.dark .list-container, &.dark .projekt-overlay, &.dark .projekt-detail-body { background: transparent !important; }
+  &.dark .main-content { background: var(--fl-layer) !important; }
+  &.dark .left-sidebar, &.dark .right-sidebar { background: transparent !important; }
+  &.dark .right-sidebar { background: var(--fl-layer) !important; }
+  &.dark .topbar { background: transparent !important; }
+
+/* ── 4) Horní lišta: průhledná nad Mica, vyhledávací pole (AutoSuggestBox) uprostřed ── */
+  .topbar { height: 48px; padding: 0 24px; background: transparent !important; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0 !important; box-shadow: none !important; }
+  .topbar-center { flex: 1; padding: 0; }
+  .search-bar { max-width: 520px; height: 32px; display: flex; align-items: stretch; border-radius: var(--fl-r-ctl) !important; background: var(--fl-ctl) !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-strong) !important; box-shadow: none !important; overflow: hidden; transition: background var(--fl-t-base) var(--fl-ease), box-shadow var(--fl-t-base) var(--fl-ease); }
+  .search-bar:hover { background: var(--fl-ctl-hover) !important; }
+  .search-bar:focus-within { background: var(--fl-card) !important; border-bottom-color: var(--fl-accent) !important; box-shadow: inset 0 -1px 0 var(--fl-accent) !important; }
+  .search-bar .search-select { height: 100%; width: auto; min-width: 64px; padding: 0 22px 0 12px !important; background-position: right 6px center !important; background-size: 10px !important; font-size: 13px; color: var(--fl-text-2); background-color: transparent !important; border: 0 !important; border-right: 1px solid var(--fl-divider) !important; cursor: pointer; border-radius: 0 !important; }
+  .search-bar .search-input { height: 100%; padding: 0 36px 0 12px; font-size: 14px; color: var(--fl-text); background-color: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Ccircle cx='6.8' cy='6.8' r='4.3' fill='none' stroke='%23606060' stroke-width='1.2'/%3E%3Cpath d='m10 10 3.6 3.6' stroke='%23606060' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 16px 16px !important; }
+  &.dark .search-bar .search-input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Ccircle cx='6.8' cy='6.8' r='4.3' fill='none' stroke='%23c8c8c8' stroke-width='1.2'/%3E%3Cpath d='m10 10 3.6 3.6' stroke='%23c8c8c8' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E") !important; }
+  .search-bar .search-input::placeholder { color: var(--fl-text-2); }
+  .search-results { margin-top: 4px; padding: 4px; border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); border: 1px solid var(--fl-flyout-stroke) !important; box-shadow: var(--fl-shadow-flyout) !important; animation: fl-flyout var(--fl-t-base) var(--fl-ease-decel) both; }
+  .search-result-item { border-radius: var(--fl-r-ctl); padding: 8px 12px; border: 0 !important; transition: background var(--fl-t-fast) linear; }
+  .search-result-item:hover { background: var(--fl-subtle-hover) !important; }
+  .search-result-name { font-size: 14px; color: var(--fl-text); }
+  .search-result-path, .search-result-code, .search-empty { color: var(--fl-text-2); }
+
+/* ── 5) Levý panel: NavigationView ──────────────────────────────────── */
+  .left-sidebar { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 8px 8px; overflow-x: hidden; }
+  .sidebar-logo { padding: 16px 12px 4px; font-family: var(--fl-font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--fl-text); }
+  .sidebar-logo .logo-rest { color: #EE220C; }
+  .sidebar-profile { margin: 8px 0 12px !important; padding: 8px !important; gap: 10px; border-radius: var(--fl-r-ctl) !important; background: transparent !important; box-shadow: none !important; transition: background var(--fl-t-base) var(--fl-ease); }
+  .sidebar-profile:hover { background: var(--fl-subtle-hover) !important; }
+  .sidebar-profile-avatar { width: 32px; height: 32px; background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; font-weight: 600; font-size: 12px; }
+  .sidebar-profile-name { font-size: 14px; font-weight: 600; color: var(--fl-text); line-height: 18px; }
+  .sidebar-profile-role { font-size: 12px; color: var(--fl-text-2); line-height: 16px; letter-spacing: 0; text-transform: none; }
+  .sidebar-tabs { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 0; }
+  .sidebar-tab, .sidebar-action { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; padding: 0 12px !important; margin: 0 !important; border: 0 !important; border-radius: var(--fl-r-ctl) !important; background: transparent !important; box-shadow: none !important; color: var(--fl-text) !important; font-size: 14px; font-weight: 400; text-align: left; cursor: pointer; overflow: hidden; transition: background var(--fl-t-base) linear, color var(--fl-t-base) linear; }
+  .sidebar-tab svg, .sidebar-action svg { width: 16px; height: 16px; flex: none; stroke-width: 1.6; color: var(--fl-text); transition: color var(--fl-t-base) linear, transform var(--fl-t-slow) var(--fl-ease); }
+  .sidebar-tab:hover, .sidebar-action:hover { background: var(--fl-subtle-hover) !important; }
+  .sidebar-tab:active, .sidebar-action:active { background: var(--fl-subtle-press) !important; color: var(--fl-text-2) !important; }
+  .sidebar-tab:active svg { transform: scale(0.88); }
+  .sidebar-tab.active { background: var(--fl-subtle-hover) !important; font-weight: 600; }
+  .sidebar-tab.active svg { color: var(--fl-accent); }
+  .fl-pill { position: absolute; left: 0; top: 0; width: 3px; height: 16px; border-radius: 2px; background: var(--fl-accent); pointer-events: none; z-index: 2; transform: translateY(var(--fl-pill-y, 12px)); opacity: var(--fl-pill-o, 0); transition: transform var(--fl-t-slow) var(--fl-ease-decel), opacity var(--fl-t-base) linear; }
+  .sidebar-tab.active { box-shadow: none !important; }
+  .sidebar-divider { height: 1px !important; margin: 8px 4px !important; background: var(--fl-divider) !important; border: 0 !important; }
+  .sidebar-bottom { display: flex; flex-direction: column; gap: 2px; margin-top: auto; padding: 0; }
+  .sidebar-action[style*="EE220C"] { color: var(--fl-danger) !important; }
+  .sidebar-action[style*="EE220C"] svg { color: var(--fl-danger); }
+  .sidebar-action-sep { height: 1px; margin: 6px 4px; background: var(--fl-divider); }
+  .sidebar-collapse svg { transition: transform var(--fl-t-slow) var(--fl-ease); }
+  .left-sidebar.collapsed .sidebar-collapse svg { transform: rotate(180deg); }
+
+/* ── 6) Obsahová vrstva: zaoblený roh vlevo nahoře jako v NavigationView ── */
+  .app-body { background: transparent; gap: 0; }
+  .main-content { background: var(--fl-layer) !important; border-top: 1px solid var(--fl-card-stroke); border-left: 1px solid var(--fl-card-stroke); border-top-left-radius: var(--fl-r-overlay); box-shadow: none; position: relative; }
+  #content-area { padding-bottom: 24px; }
+  #content-area.page-in { animation: fl-enter var(--fl-t-slower) var(--fl-ease-decel) both; }
+  .content-header { background: transparent !important; border: 0 !important; padding: 12px 20px 0; min-height: 52px; }
+
+/* ── 7) Drobečková navigace ─────────────────────────────────────────── */
+  .breadcrumb { gap: 2px; font-size: 14px; }
+  .bc-back { width: 32px; height: 32px; border-radius: var(--fl-r-ctl) !important; background: transparent !important; border: 0 !important; color: var(--fl-text) !important; box-shadow: none !important; transition: background var(--fl-t-fast) linear; }
+  .bc-back:hover:not(:disabled) { background: var(--fl-subtle-hover) !important; }
+  .bc-back:disabled { color: var(--fl-text-dis) !important; }
+  .bc-crumb { height: 32px; padding: 0 8px; border-radius: var(--fl-r-ctl); font-size: 20px; font-weight: 600; color: var(--fl-text-2); font-family: var(--fl-font-display); transition: background var(--fl-t-fast) linear; }
+  .bc-crumb > span, .breadcrumb .bc-crumb span { color: inherit; }
+  .bc-crumb:hover { background: var(--fl-subtle-hover) !important; color: var(--fl-text); }
+  .bc-crumb.current, .bc-crumb.current:hover { color: var(--fl-text); background: transparent !important; }
+  .bc-sep, .bc-sep svg { color: var(--fl-text-3); stroke: var(--fl-text-3); }
+  .bc-crumb svg { stroke: currentColor; }
+
+/* ── 8) Příkazový panel (CommandBar) ────────────────────────────────── */
+  .drive-toolbar { padding: 4px 20px 8px; gap: 4px; background: transparent !important; align-items: center; }
+  .drive-toolbar-btn, .multi-toolbar-btn { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid transparent !important; border-radius: var(--fl-r-ctl) !important; background: transparent !important; box-shadow: none !important; color: var(--fl-text) !important; font-size: 14px; font-weight: 400; cursor: pointer; transition: background var(--fl-t-fast) linear, color var(--fl-t-fast) linear; }
+  .drive-toolbar-btn svg, .multi-toolbar-btn svg { width: 16px; height: 16px; stroke-width: 1.6; }
+  .drive-toolbar-btn:hover, .multi-toolbar-btn:hover { background: var(--fl-subtle-hover) !important; }
+  .drive-toolbar-btn:active, .multi-toolbar-btn:active { background: var(--fl-subtle-press) !important; color: var(--fl-text-2) !important; }
+  .drive-toolbar-btn:disabled { color: var(--fl-text-dis) !important; background: transparent !important; }
+  .drive-toolbar-btn.primary, .upload-btn, .primary-btn, .modal-btn-primary, .projekt-card-btn.primary, .detail-save-btn { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; border: 1px solid rgba(255, 255, 255, 0.08) !important; border-bottom-color: rgba(0, 0, 0, 0.4) !important; box-shadow: none !important; font-weight: 400; }
+  .drive-toolbar-btn.primary { padding: 0 14px; }
+  .drive-toolbar-btn.primary:hover, .upload-btn:hover, .primary-btn:hover, .modal-btn-primary:hover, .projekt-card-btn.primary:hover, .detail-save-btn:hover { background: var(--fl-accent-hover) !important; }
+  .drive-toolbar-btn.primary:active, .upload-btn:active, .primary-btn:active, .modal-btn-primary:active, .projekt-card-btn.primary:active, .detail-save-btn:active { background: var(--fl-accent-press) !important; color: color-mix(in srgb, var(--fl-on-accent) 70%, transparent) !important; }
+  .drive-toolbar-btn.active-filter { background: var(--fl-accent-soft) !important; color: var(--fl-accent-text) !important; }
+  .multi-toolbar { margin: 0 20px 8px; padding: 4px 8px; gap: 4px; min-height: 40px; background: var(--fl-card) !important; border: 1px solid var(--fl-card-stroke) !important; border-radius: var(--fl-r-card); box-shadow: var(--fl-shadow-card); align-items: center; animation: fl-enter var(--fl-t-slow) var(--fl-ease-decel) both; }
+  #multi-count { font-size: 14px; font-weight: 600; margin-right: 8px; }
+  .multi-toolbar-btn.danger { color: var(--fl-danger) !important; }
+  .multi-toolbar-btn.danger:hover { background: var(--fl-danger-soft) !important; }
+  .view-toggle { display: inline-flex; gap: 2px; padding: 2px; background: var(--fl-subtle-hover) !important; border-radius: var(--fl-r-ctl) !important; box-shadow: none !important; border: 0 !important; }
+  .view-toggle-btn { width: 32px; height: 28px; display: grid; place-items: center; border: 0 !important; border-radius: 3px !important; background: transparent !important; color: var(--fl-text-2) !important; transition: background var(--fl-t-base) var(--fl-ease), color var(--fl-t-base) linear; cursor: pointer; }
+  .view-toggle-btn svg { width: 16px; height: 16px; }
+  .view-toggle-btn:hover { background: var(--fl-subtle-hover) !important; }
+  .view-toggle-btn[aria-pressed="true"] { background: var(--fl-card) !important; color: var(--fl-text) !important; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12) !important; }
+  .view-toggle-btn[aria-pressed="true"] svg { color: var(--fl-accent); }
+  .upload-zone { margin: 0 20px 12px; border: 1px dashed var(--fl-ctl-strong) !important; border-radius: var(--fl-r-card) !important; background: var(--fl-card) !important; color: var(--fl-text-2); transition: background var(--fl-t-base) linear, border-color var(--fl-t-base) linear; }
+  .upload-zone.dragover { border-color: var(--fl-accent) !important; background: var(--fl-accent-soft) !important; }
+  .upload-zone label { color: var(--fl-accent-text) !important; }
+
+/* ── 9) Seznam souborů (ListView / DataGrid) ────────────────────────── */
+  .list-header { padding: 0 20px; min-height: 36px; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--fl-divider) !important; align-items: center; font-size: 12px; font-weight: 600; color: var(--fl-text-2) !important; text-transform: none; letter-spacing: 0; position: sticky; top: 0; z-index: 3; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  .list-header > div { color: var(--fl-text-2); font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .list-item { position: relative; margin: 0 8px; padding: 0 12px; min-height: 44px; border: 0 !important; border-radius: var(--fl-r-ctl) !important; background: transparent !important; transition: background var(--fl-t-fast) linear; animation: fl-rise var(--fl-t-slow) var(--fl-ease-decel) both; animation-delay: calc(min(var(--fl-i, 0), 14) * 18ms); }
+  .list-item::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 1px; background: var(--fl-divider); opacity: 0.6; pointer-events: none; }
+  .list-item:hover { background: var(--fl-subtle-hover) !important; }
+  .list-item:active { background: var(--fl-subtle-press) !important; }
+  .list-item.selected { background: var(--fl-accent-soft) !important; }
+  .list-item.active-detail { background: var(--fl-subtle-hover) !important; box-shadow: none !important; }
+  .list-item::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--fl-accent); transform: scaleY(0); transition: transform var(--fl-t-base) var(--fl-ease-decel); }
+  .list-item.active-detail::before, .list-item.selected::before { transform: scaleY(1); }
+  .list-item-name { gap: 12px; font-size: 14px; }
+  .list-item-name-text { color: var(--fl-text); font-weight: 400; transition: color var(--fl-t-fast) linear; }
+  .list-item-name-text:hover { color: var(--fl-accent-text); text-decoration: none; }
+  .list-item-code, .list-item-date { font-size: 13px; color: var(--fl-text-2); }
+  .list-item-name svg[stroke="#EE220C"], .grid-ic svg[stroke="#EE220C"], .folder-tree-item svg[stroke="#EE220C"] { stroke: #c99a1c; fill: rgba(255, 185, 0, 0.32); }
+  .dots-btn, .grid-dots { width: 32px; height: 32px; border-radius: var(--fl-r-ctl) !important; background: transparent !important; border: 0 !important; color: var(--fl-text-2) !important; opacity: 0; transition: opacity var(--fl-t-base) linear, background var(--fl-t-fast) linear; }
+  .list-item:hover .dots-btn, .list-item:focus-within .dots-btn, .grid-card:hover .grid-dots, .grid-card:focus-within .grid-dots, .dots-btn:focus-visible, .grid-dots:focus-visible { opacity: 1; }
+  .dots-btn:hover, .grid-dots:hover { background: var(--fl-subtle-hover) !important; }
+  .empty-state p { color: var(--fl-text-2); }
+
+/* ── 10) Dlaždice (GridView) ────────────────────────────────────────── */
+  .drive-grid-wrap { padding: 8px 20px 24px; }
+  .grid-section .grid-title, .grid-section h3 { font-size: 14px; font-weight: 600; color: var(--fl-text); }
+  .grid-card { position: relative; border-radius: var(--fl-r-card) !important; background: var(--fl-card) !important; border: 1px solid var(--fl-card-stroke) !important; box-shadow: var(--fl-shadow-card) !important; transition: background var(--fl-t-base) linear, border-color var(--fl-t-base) linear, transform var(--fl-t-base) var(--fl-ease), box-shadow var(--fl-t-base) linear; animation: fl-rise var(--fl-t-slow) var(--fl-ease-decel) both; animation-delay: calc(min(var(--fl-i, 0), 14) * 18ms); }
+  .grid-card:hover { background: var(--fl-ctl-hover) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important; }
+  .grid-card:active { transform: scale(0.985); }
+  .grid-card.selected { background: var(--fl-accent-soft) !important; border-color: var(--fl-accent) !important; }
+  .grid-thumb { border-radius: 4px; background: var(--fl-subtle-hover) !important; }
+  .grid-name { font-size: 14px; font-weight: 400; color: var(--fl-text); }
+  .grid-code { color: var(--fl-text-2); }
+
+/* ── 11) Přehled: karty ────────────────────────────────────────────── */
+  .dashboard-header { padding-top: 28px !important; padding-bottom: 4px; }
+  .dashboard-greeting { font-family: var(--fl-font-display); font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: 0; color: var(--fl-text); }
+  .dashboard-date { margin-top: 2px; font-size: 14px; color: var(--fl-text-2); }
+  .dashboard-grid { gap: 12px; padding-top: 16px; }
+  .dashboard-card, .projekt-card, .projekt-sekce, .login-card, .upload-progress-panel { background: var(--fl-card) !important; border: 1px solid var(--fl-card-stroke) !important; border-radius: var(--fl-r-card) !important; box-shadow: var(--fl-shadow-card) !important; }
+  .dashboard-card { padding: 16px 16px 12px; animation: fl-rise var(--fl-t-slower) var(--fl-ease-decel) both; animation-delay: calc(var(--fl-i, 0) * 45ms); }
+  .dashboard-card-title { margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fl-text); }
+  .dashboard-projekt-row, .dashboard-share-row, .dashboard-file-row, .dashboard-todo-item { position: relative; margin: 0 -8px; padding: 8px; min-height: 36px; border: 0 !important; border-radius: var(--fl-r-ctl); transition: background var(--fl-t-fast) linear; }
+  .dashboard-projekt-row:hover, .dashboard-share-row:hover, .dashboard-file-row.clickable:hover { background: var(--fl-subtle-hover); }
+  .dashboard-projekt-row:active, .dashboard-share-row:active, .dashboard-file-row.clickable:active { background: var(--fl-subtle-press); }
+  .dashboard-projekt-name, .dashboard-share-name, .dashboard-file-name { font-size: 14px; font-weight: 400; color: var(--fl-text); }
+  .dashboard-projekt-days, .dashboard-share-days { padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--fl-text-2); background: var(--fl-subtle-hover) !important; }
+  .dashboard-share-days.expiring { color: var(--fl-danger); background: var(--fl-danger-soft) !important; }
+  .dashboard-file-time, .dashboard-todo-project { font-size: 12px; color: var(--fl-text-3); }
+  .dashboard-empty { color: var(--fl-text-2); font-size: 14px; }
+  .dashboard-note-textarea { padding: 8px 10px; min-height: 92px; font-size: 14px; color: var(--fl-text); background: var(--fl-ctl) !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-strong) !important; border-radius: var(--fl-r-ctl) !important; resize: vertical; transition: background var(--fl-t-base) linear, box-shadow var(--fl-t-base) var(--fl-ease); }
+  .dashboard-note-textarea:hover { background: var(--fl-ctl-hover) !important; }
+  .dashboard-note-textarea:focus { background: var(--fl-card) !important; border-bottom-color: var(--fl-accent) !important; box-shadow: inset 0 -1px 0 var(--fl-accent); outline: none; }
+
+/* ── 12) Projekty ──────────────────────────────────────────────────── */
+  .projekty-grid { gap: 12px; padding-top: 20px; }
+  .projekt-card { padding: 16px; transition: background var(--fl-t-base) linear, transform var(--fl-t-base) var(--fl-ease), box-shadow var(--fl-t-base) linear; animation: fl-rise var(--fl-t-slower) var(--fl-ease-decel) both; animation-delay: calc(min(var(--fl-i, 0), 10) * 35ms); }
+  .projekt-card:hover { background: var(--fl-ctl-hover) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important; }
+  .projekt-card:active { transform: scale(0.99); }
+  .projekt-card.archiv { opacity: 0.72; }
+  .projekt-card-name { font-size: 16px; line-height: 22px; font-weight: 600; color: var(--fl-text); letter-spacing: 0; }
+  .projekt-card-datum, .projekt-card-misto { font-size: 13px; color: var(--fl-text-2); }
+  .projekt-card-wiki { font-size: 13px; line-height: 18px; color: var(--fl-text-2); }
+  .pc-more { border-radius: var(--fl-r-ctl) !important; background: transparent !important; color: var(--fl-text-2) !important; transition: background var(--fl-t-fast) linear; }
+  .pc-more:hover { background: var(--fl-subtle-hover) !important; }
+  .projekty-archiv-toggle { color: var(--fl-text-2); border-radius: var(--fl-r-ctl); transition: background var(--fl-t-fast) linear; }
+  .projekty-archiv-toggle:hover { background: var(--fl-subtle-hover); }
+  .projekt-detail-header { background: transparent !important; border: 0 !important; }
+  .projekt-detail-title { font-family: var(--fl-font-display); font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: 0; }
+  .projekt-sekce { padding: 16px; }
+  .projekt-sekce-title { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fl-text); }
+  .projekt-info-row { border-color: var(--fl-divider) !important; }
+  .projekt-info-label { color: var(--fl-text-2); }
+  .projekt-slozka-btn { border-radius: var(--fl-r-ctl) !important; }
+  .projekt-wiki-text { color: var(--fl-text); }
+
+/* ── 12b) Přepínače voleb: segmentový ovladač a záložky ─────────────── */
+  .st-seg, .pj-seg, .prog-seg, .doc-filters, .acct-switch { display: inline-flex; gap: 2px; padding: 2px !important; margin-top: 16px; border-radius: var(--fl-r-ctl) !important; background: var(--fl-subtle-hover) !important; border: 0 !important; box-shadow: none !important; }
+  .st-seg button, .pj-seg button, .prog-seg button, .doc-filters button, .acct-switch button { position: relative; min-height: 28px; padding: 4px 16px !important; border: 0 !important; border-radius: 3px !important; background: transparent !important; color: var(--fl-text-2) !important; font-size: 14px !important; font-weight: 400 !important; cursor: pointer; transition: background var(--fl-t-base) var(--fl-ease), color var(--fl-t-base) linear, box-shadow var(--fl-t-base) linear; }
+  .st-seg button:hover, .pj-seg button:hover, .prog-seg button:hover, .doc-filters button:hover, .acct-switch button:hover { background: var(--fl-subtle-hover) !important; color: var(--fl-text) !important; }
+  .st-seg button.on, .pj-seg button.on, .prog-seg button.on, .doc-filters button.on, .acct-switch button.on, .doc-filters button.active, .acct-switch button.active { background: var(--fl-card) !important; color: var(--fl-text) !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14) !important; }
+  .pj-seg { margin: 16px 20px 0 !important; min-width: 0 !important; }
+
+/* ── 12c) Detail projektu (technický rider) ─────────────────────────── */
+  .projekt-overlay { background: var(--fl-mica) !important; animation: fl-fade var(--fl-t-slow) linear both; }
+  .projekt-detail { max-width: 1040px; animation: fl-enter var(--fl-t-slower) var(--fl-ease-decel) both; }
+  .projekt-detail-header { padding: 16px 24px 8px; gap: 8px; }
+  .projekt-detail-header button, .projekt-detail-close { width: 32px; height: 32px; border-radius: var(--fl-r-ctl) !important; border: 0 !important; background: transparent !important; color: var(--fl-text) !important; box-shadow: none !important; transition: background var(--fl-t-fast) linear; }
+  .projekt-detail-header button:hover { background: var(--fl-subtle-hover) !important; }
+  .projekt-detail-title { font-size: 20px !important; line-height: 28px; font-weight: 600; }
+  .projekt-detail-body { overflow-y: auto; }
+  .pd-sheet { margin: 8px 24px 32px; padding: 8px 24px 24px !important; font-size: 14px; line-height: 20px; background: var(--fl-card); border: 1px solid var(--fl-card-stroke); border-radius: var(--fl-r-card); box-shadow: var(--fl-shadow-card); animation: fl-rise var(--fl-t-slower) var(--fl-ease-decel) both; }
+  .pd-miss { margin: 16px 0 0; padding: 12px 16px; border-radius: var(--fl-r-ctl); background: #fff4ce; border: 1px solid rgba(157, 93, 0, 0.18); color: #433519; }
+  &.dark .pd-miss { background: #433519; border-color: rgba(252, 225, 0, 0.18); color: #fff; }
+  .pd-sec { margin-top: 24px; padding: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--fl-text); border-bottom: 1px solid var(--fl-divider) !important; }
+  .pd-sheet td, .pd-sheet th { padding: 8px 8px; border-bottom-color: var(--fl-divider); }
+  .pd-sheet th { font-size: 12px; color: var(--fl-text-2); }
+  .pd-sheet td:first-child { font-weight: 600; }
+  .pd-sheet table.pd-rt th, .pd-sheet table.pd-rt td { border-color: var(--fl-divider); }
+  .pd-m, .pd-sheet td.pd-t, .pd-gap, .pd-hint, .pd-empty td { color: var(--fl-text-2); }
+  .pd-row { transition: background var(--fl-t-fast) linear; }
+  .pd-row:hover td { background: var(--fl-subtle-hover); }
+  .pd-in { color: var(--fl-ok); } .pd-out { color: var(--fl-danger); }
+  .pd-up-btn { height: 28px; border-radius: var(--fl-r-ctl) !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-stroke-bottom) !important; background: var(--fl-ctl) !important; font-weight: 400 !important; font-size: 13px; }
+  .pd-up-btn:hover { background: var(--fl-ctl-hover) !important; }
+  .pd-up-menu { border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border: 1px solid var(--fl-flyout-stroke) !important; box-shadow: var(--fl-shadow-flyout) !important; animation: fl-flyout var(--fl-t-base) var(--fl-ease-decel) both; }
+  .pd-up-menu button { border-radius: var(--fl-r-ctl); font-weight: 400; transition: background var(--fl-t-fast) linear; }
+  .pd-up-menu button:hover { background: var(--fl-subtle-hover); }
+
+/* ── 13) Tlačítka a pole ───────────────────────────────────────────── */
+  .modal-btn, .modal-btn-secondary, .projekt-card-btn, .projekt-wiki-btn, .detail-cancel-btn, .modal-skupina-btn, .logout-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-stroke-bottom) !important; border-radius: var(--fl-r-ctl) !important; background: var(--fl-ctl) !important; color: var(--fl-text) !important; font-size: 14px; font-weight: 400; line-height: 20px; box-shadow: none !important; cursor: pointer; transition: background var(--fl-t-fast) linear, color var(--fl-t-fast) linear; }
+  .modal-btn:hover, .modal-btn-secondary:hover, .projekt-card-btn:hover, .projekt-wiki-btn:hover, .detail-cancel-btn:hover, .modal-skupina-btn:hover { background: var(--fl-ctl-hover) !important; }
+  .modal-btn:active, .modal-btn-secondary:active, .projekt-card-btn:active, .projekt-wiki-btn:active, .detail-cancel-btn:active, .modal-skupina-btn:active { background: var(--fl-ctl-press) !important; color: var(--fl-text-2) !important; border-bottom-color: var(--fl-ctl-stroke) !important; }
+  .modal-btn:disabled, .modal-skupina-btn:disabled, .projekt-card-btn:disabled { color: var(--fl-text-dis) !important; background: var(--fl-subtle-press) !important; }
+  .modal-skupina-btn.selected { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; border-color: transparent !important; }
+  .modal-btn-ghost { background: transparent !important; border-color: transparent !important; }
+  .modal-btn-ghost:hover { background: var(--fl-subtle-hover) !important; }
+  .modal-btn-danger, .projekt-card-btn.danger, .multi-toolbar-btn.danger.filled { background: var(--fl-danger) !important; color: #fff !important; border-color: transparent !important; }
+  .projekt-wiki-btn.ai { color: var(--fl-accent-text) !important; }
+  .field, .detail-input, .acl-member-select, input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], input[type="time"], select, textarea { min-height: 32px; padding: 5px 10px; font-size: 14px; line-height: 20px; color: var(--fl-text); background: var(--fl-ctl) !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-strong) !important; border-radius: var(--fl-r-ctl) !important; box-shadow: none; transition: background var(--fl-t-base) linear, box-shadow var(--fl-t-base) var(--fl-ease), border-color var(--fl-t-base) linear; }
+  .field:hover, .detail-input:hover, input[type="text"]:hover, select:hover, textarea:hover { background: var(--fl-ctl-hover) !important; }
+  .field:focus, .detail-input:focus, input[type="text"]:focus, input[type="search"]:focus, input[type="email"]:focus, input[type="password"]:focus, input[type="number"]:focus, input[type="date"]:focus, select:focus, textarea:focus { background: var(--fl-card) !important; border-bottom-color: var(--fl-accent) !important; box-shadow: inset 0 -1px 0 var(--fl-accent) !important; outline: none; }
+  select { appearance: none; -webkit-appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 4.2 6 8l3.8-3.8' fill='none' stroke='%23707070' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 10px center !important; background-size: 12px !important; }
+  &.dark select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 4.2 6 8l3.8-3.8' fill='none' stroke='%23c8c8c8' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important; }
+  input::placeholder, textarea::placeholder { color: var(--fl-text-2); opacity: 1; }
+  input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 20px !important; height: 20px !important; min-height: 0; padding: 0; margin: 0; flex: none; display: inline-grid; place-content: center; border: 1px solid var(--fl-ctl-strong) !important; border-radius: 4px !important; background: var(--fl-ctl) !important; cursor: pointer; transition: background var(--fl-t-fast) linear, border-color var(--fl-t-fast) linear; box-shadow: none !important; }
+  input[type="checkbox"]::after { content: ""; width: 12px; height: 12px; background: var(--fl-on-accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3 4.9 8.8 9.6 3.4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3 4.9 8.8 9.6 3.4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; transform: scale(0); opacity: 0; transition: transform var(--fl-t-base) var(--fl-ease-decel), opacity var(--fl-t-fast) linear; }
+  input[type="checkbox"]:hover { background: var(--fl-ctl-hover) !important; }
+  input[type="checkbox"]:checked { background: var(--fl-accent) !important; border-color: var(--fl-accent) !important; }
+  input[type="checkbox"]:checked:hover { background: var(--fl-accent-hover) !important; }
+  input[type="checkbox"]:checked::after { transform: scale(1); opacity: 1; }
+  input[type="checkbox"]:disabled { opacity: 0.5; }
+  .list-item-checkbox, .list-header > div:first-child { display: grid; place-items: center; }
+  input[type="range"] { accent-color: var(--fl-accent); }
+
+/* ── 14) Boční panel s podrobnostmi ────────────────────────────────── */
+  .right-sidebar { background: var(--fl-layer) !important; border: 0 !important; border-left: 1px solid var(--fl-card-stroke) !important; box-shadow: none; }
+  .right-sidebar:not(.hidden-sidebar) { animation: fl-pane var(--fl-t-slower) var(--fl-ease-decel) both; }
+  .detail-tabs { gap: 4px; padding: 8px 12px 0; border: 0 !important; border-bottom: 1px solid var(--fl-divider) !important; background: transparent !important; }
+  .detail-tab { position: relative; height: 36px; padding: 0 12px; border: 0 !important; border-radius: var(--fl-r-ctl) !important; background: transparent !important; color: var(--fl-text-2) !important; font-size: 14px; font-weight: 400; transition: color var(--fl-t-fast) linear, background var(--fl-t-fast) linear; }
+  .detail-tab:hover { background: var(--fl-subtle-hover) !important; color: var(--fl-text) !important; }
+  .detail-tab::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: var(--fl-accent); transform: scaleX(0); transition: transform var(--fl-t-base) var(--fl-ease-decel); }
+  .detail-tab.active { color: var(--fl-text) !important; font-weight: 600; box-shadow: none !important; background: transparent !important; border-bottom: 0 !important; }
+  .detail-tab.active::after { transform: scaleX(1); }
+  .detail-close-btn { width: 32px; height: 32px; border-radius: var(--fl-r-ctl) !important; background: transparent !important; color: var(--fl-text-2) !important; border: 0 !important; transition: background var(--fl-t-fast) linear; }
+  .detail-close-btn:hover { background: var(--fl-subtle-hover) !important; }
+  .detail-content { padding: 16px; }
+  .detail-label { font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--fl-text-2); }
+  .detail-value { font-size: 14px; color: var(--fl-text); }
+  .detail-empty { color: var(--fl-text-2); }
+  .detail-empty svg { stroke: var(--fl-text-3); }
+  .version-card, .location-tree { border: 1px solid var(--fl-card-stroke) !important; border-radius: var(--fl-r-card) !important; background: var(--fl-card) !important; box-shadow: var(--fl-shadow-card); }
+  .version-avatar { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; }
+  .location-item { border-radius: var(--fl-r-ctl); }
+  .location-item:hover { background: var(--fl-subtle-hover); }
+  .location-item.current { background: var(--fl-accent-soft); color: var(--fl-accent-text); }
+
+/* ── 15) Nabídky (MenuFlyout) a dialogy (ContentDialog) ────────────── */
+  .context-menu, .desktop-profile-menu, .mobile-profile-menu { min-width: 220px; padding: 4px !important; border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); border: 1px solid var(--fl-flyout-stroke) !important; box-shadow: var(--fl-shadow-flyout) !important; animation: fl-flyout var(--fl-t-base) var(--fl-ease-decel) both; transform-origin: top left; }
+  .context-menu-item, .desktop-profile-menu-item { gap: 12px; min-height: 32px; padding: 6px 12px !important; margin: 2px 0; border-radius: var(--fl-r-ctl); font-size: 14px; color: var(--fl-text) !important; transition: background var(--fl-t-fast) linear; }
+  .context-menu-item svg, .desktop-profile-menu-item svg { width: 16px; height: 16px; stroke-width: 1.6; }
+  .context-menu-item:hover, .desktop-profile-menu-item:hover { background: var(--fl-subtle-hover) !important; }
+  .context-menu-item:active { background: var(--fl-subtle-press) !important; }
+  .context-menu-item.danger, .desktop-profile-menu-item.danger { color: var(--fl-danger) !important; }
+  .context-menu-sep, .desktop-profile-menu-sep { height: 1px; margin: 4px 0; background: var(--fl-divider) !important; border: 0 !important; }
+  .modal-overlay { background: var(--overlay) !important; animation: fl-fade var(--fl-t-base) linear both; }
+  .modal-overlay.active .modal { animation: fl-dialog var(--fl-t-slow) var(--fl-ease-decel) both; }
+  .modal, .login-card { border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); border: 1px solid var(--fl-flyout-stroke) !important; box-shadow: var(--fl-shadow-dialog) !important; padding: 24px; }
+  &.dark .modal { background: var(--fl-flyout) !important; }
+  .modal h2 { font-size: 20px; line-height: 28px; font-weight: 600; margin-bottom: 12px; color: var(--fl-text); }
+  .modal p, .modal-hint, .modal-note { font-size: 14px; color: var(--fl-text-2); }
+  .modal-section-title { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--fl-text); }
+  .modal-option { border: 1px solid var(--fl-ctl-stroke) !important; border-radius: var(--fl-r-ctl) !important; background: var(--fl-ctl) !important; transition: background var(--fl-t-fast) linear; }
+  .modal-option:hover { background: var(--fl-ctl-hover) !important; }
+  .modal-option.selected { background: var(--fl-accent-soft) !important; border-color: var(--fl-accent) !important; }
+  .modal-list { border: 1px solid var(--fl-card-stroke) !important; border-radius: var(--fl-r-ctl); }
+  .modal-footer { gap: 8px; margin: 20px -24px -24px; padding: 24px; background: var(--fl-subtle-hover); border-top: 1px solid var(--fl-divider); border-radius: 0 0 var(--fl-r-overlay) var(--fl-r-overlay); justify-content: flex-end; }
+  .modal-footer .modal-btn { min-width: 96px; }
+  .move-folder-item { border-radius: var(--fl-r-ctl); border: 0 !important; transition: background var(--fl-t-fast) linear; }
+  .move-folder-item:hover { background: var(--fl-subtle-hover); }
+  .folder-tree-item { border-radius: var(--fl-r-ctl); transition: background var(--fl-t-fast) linear; }
+  .folder-tree-item:hover { background: var(--fl-subtle-hover); }
+  .bottom-sheet { border-radius: var(--fl-r-overlay) !important; }
+
+/* ── 15b) Dialogy, nabídky a pole z ui.js (tn-*) ─────────────────────── */
+  .tn-ov { background: rgba(0, 0, 0, 0) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transition: background var(--fl-t-base) linear !important; }
+  .tn-ov.tn-in-open { background: var(--overlay) !important; }
+  .tn-dlg { max-width: 440px; padding: 24px 24px 0 !important; border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); border: 1px solid var(--fl-flyout-stroke); box-shadow: var(--fl-shadow-dialog) !important; transition: opacity var(--fl-t-slow) var(--fl-ease-decel), transform var(--fl-t-slow) var(--fl-ease-decel) !important; }
+  .tn-dlg h2 { margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: 0; color: var(--fl-text); }
+  .tn-dlg p { font-size: 14px; line-height: 20px; color: var(--fl-text-2); }
+  .tn-in:focus { background: var(--fl-card) !important; border-bottom-color: var(--fl-accent) !important; box-shadow: inset 0 -1px 0 var(--fl-accent) !important; outline: none; }
+  .tn-in { background: var(--fl-ctl) !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-strong) !important; color: var(--fl-text); height: 32px !important; margin: 8px 0 24px !important; padding: 0 10px !important; font-size: 14px; border-radius: var(--fl-r-ctl) !important; }
+  .tn-actions { gap: 8px; margin: 0 -24px; padding: 24px; background: var(--fl-subtle-hover); border-top: 1px solid var(--fl-divider); border-radius: 0 0 var(--fl-r-overlay) var(--fl-r-overlay); }
+  .tn-btn { flex: 1; min-height: 32px !important; padding: 4px 12px !important; border: 1px solid var(--fl-ctl-stroke) !important; border-bottom-color: var(--fl-ctl-stroke-bottom) !important; border-radius: var(--fl-r-ctl) !important; background: var(--fl-ctl) !important; color: var(--fl-text) !important; font-size: 14px !important; font-weight: 400 !important; transition: background var(--fl-t-fast) linear, color var(--fl-t-fast) linear; }
+  .tn-btn:hover { filter: none; background: var(--fl-ctl-hover) !important; }
+  .tn-btn:active { transform: none; background: var(--fl-ctl-press) !important; color: var(--fl-text-2) !important; }
+  .tn-btn.tn-primary { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; border-color: rgba(255, 255, 255, 0.08) !important; border-bottom-color: rgba(0, 0, 0, 0.4) !important; font-weight: 400; }
+  .tn-btn.tn-primary:hover { background: var(--fl-accent-hover) !important; }
+  .tn-btn.tn-primary:active { background: var(--fl-accent-press) !important; }
+  .tn-btn.tn-danger { background: var(--fl-danger) !important; color: #fff !important; border-color: transparent !important; }
+  &.dark .tn-btn.tn-danger { color: #1a1a1a !important; }
+  .tn-menu { min-width: 240px; padding: 4px !important; border-radius: var(--fl-r-overlay) !important; background: var(--fl-flyout) !important; backdrop-filter: blur(30px) saturate(1.25); -webkit-backdrop-filter: blur(30px) saturate(1.25); border: 1px solid var(--fl-flyout-stroke); box-shadow: var(--fl-shadow-flyout) !important; transform-origin: top left; }
+  &.dark .tn-menu { background: var(--fl-flyout) !important; }
+  .tn-menu.open { transition: opacity var(--fl-t-base) linear, transform var(--fl-t-base) var(--fl-ease-decel), visibility 0s !important; }
+  .tn-mi { min-height: 32px; margin: 2px 0; padding: 0 12px 0 8px !important; gap: 8px; border-radius: var(--fl-r-ctl) !important; font-size: 14px; }
+  .tn-menu.open .tn-mi { animation: fl-rise var(--fl-t-slow) var(--fl-ease-decel) both; animation-delay: calc(20ms + var(--i, 0) * 18ms); }
+  .tn-mi:hover, .tn-mi:focus-visible { background: var(--fl-subtle-hover) !important; }
+  .tn-mi:active { background: var(--fl-subtle-press) !important; }
+  .tn-mi-ic { width: 24px; height: 24px; border-radius: 4px; background: transparent !important; color: var(--fl-text) !important; }
+  .tn-mi-ic svg { width: 16px; height: 16px; stroke-width: 1.6; }
+  .tn-mi-danger, .tn-mi-danger .tn-mi-ic { color: var(--fl-danger) !important; }
+
+/* ── 15c) Nastavení: karty nastavení (SettingsCard), skupiny a podstránky ── */
+  .st-wrap { max-width: 800px; padding: 24px 32px 40px; }
+  .st-back { height: 32px; padding: 0 8px 0 4px; margin: 0 0 4px -4px; border: 0 !important; border-radius: var(--fl-r-ctl) !important; background: transparent !important; box-shadow: none !important; color: var(--fl-text-2) !important; font-size: 14px; transition: background var(--fl-t-fast) linear; }
+  .st-back:hover { background: var(--fl-subtle-hover) !important; color: var(--fl-text) !important; }
+  .st-title, h1.st-ptitle, .st-ptitle { margin: 4px 0 16px; font-family: var(--fl-font-display); font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: 0; color: var(--fl-text); }
+  h2.st-sec { margin: 24px 0 8px; padding: 0 2px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--fl-text); }
+  .st-hint, .st-lead { margin: 0 0 12px; font-size: 14px; color: var(--fl-text-2); }
+  .st-grp { padding: 0 !important; overflow: hidden; background: var(--fl-card) !important; }
+  .st-prof { margin-top: 0; min-height: 84px; padding: 16px 20px !important; gap: 16px; transition: background var(--fl-t-base) linear; }
+  button.st-prof { cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%; }
+  button.st-prof:hover { background: var(--fl-ctl-hover) !important; }
+  .st-prof b { font-size: 20px; line-height: 28px; font-weight: 600; }
+  .st-av { width: 52px; height: 52px; background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; font-size: 18px; }
+  .st-nav { min-height: 56px; padding: 8px 16px; gap: 16px; font-size: 14px; background: transparent !important; transition: background var(--fl-t-fast) linear; }
+  button.st-nav:hover { background: var(--fl-subtle-hover) !important; }
+  button.st-nav:active { background: var(--fl-subtle-press) !important; }
+  .st-nav + .st-nav::before { left: 0; right: 0; background: var(--fl-divider); }
+  .st-nic { width: 32px; height: 32px; border-radius: var(--fl-r-ctl); background: transparent !important; color: var(--fl-text) !important; }
+  .st-nic svg { width: 20px; height: 20px; stroke-width: 1.6; }
+  .st-nl { font-size: 14px; }
+  .st-nsub, .st-nv { color: var(--fl-text-2); }
+  .st-nchev { color: var(--fl-text-2); opacity: 1; transition: transform var(--fl-t-base) var(--fl-ease); }
+  button.st-nav:hover .st-nchev { transform: translateX(3px); }
+  .st-card { background: var(--fl-card) !important; padding: 8px 20px 12px; }
+  .st-row { padding: 14px 0; border-color: var(--fl-divider); }
+  .st-name { font-size: 14px; font-weight: 600; }
+  .st-desc { font-size: 12px; color: var(--fl-text-2); }
+  .st-ic { border-radius: var(--fl-r-ctl) !important; transition: background var(--fl-t-fast) linear; }
+  .st-ic:hover:not(:disabled) { background: var(--fl-subtle-hover); }
+  .st-add { border-radius: var(--fl-r-ctl) !important; }
+  .st-anim > :not(.st-back) { animation: fl-rise var(--fl-t-slower) var(--fl-ease-decel) both; }
+  &.settings-page .topbar-center { display: none !important; }
+
+/* ── 16) Průběh nahrávání, načítání, přihlášení ────────────────────── */
+  .upload-progress-panel { padding: 0; overflow: hidden; box-shadow: var(--fl-shadow-flyout) !important; animation: fl-flyout var(--fl-t-slow) var(--fl-ease-decel) both; }
+  .upload-progress-header { padding: 12px 16px; font-weight: 600; background: transparent; }
+  .upload-progress-item { border-color: var(--fl-divider) !important; }
+  .upload-progress-bar-wrap { height: 3px; border-radius: 2px; background: var(--fl-subtle-hover); overflow: hidden; }
+  .upload-progress-bar { height: 100%; border-radius: 2px; background: var(--fl-accent) !important; transition: width var(--fl-t-slower) var(--fl-ease-decel); }
+  .upload-progress-status.done { color: var(--fl-ok); }
+  .upload-progress-status.active { color: var(--fl-accent-text); }
+  .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--fl-subtle-hover) !important; border-top-color: var(--fl-accent) !important; animation: fl-ring 0.9s cubic-bezier(0.4, 0.2, 0.2, 0.8) infinite !important; }
+  .skeleton, .skeleton-icon, .skeleton-text, .skeleton-text-short { border-radius: var(--fl-r-ctl); background: linear-gradient(90deg, var(--fl-subtle-hover) 25%, var(--fl-subtle-press) 50%, var(--fl-subtle-hover) 75%) !important; background-size: 200% 100% !important; animation: fl-shimmer 1.4s linear infinite !important; }
+  .splash { background: var(--fl-mica); }
+  .splash-logo { font-family: var(--fl-font-display); }
+  .splash-logo span { color: #EE220C; }
+  body.login-page { background: radial-gradient(900px 600px at 20% 10%, rgba(238, 34, 12, 0.07), transparent 60%), radial-gradient(900px 600px at 90% 90%, rgba(150, 90, 170, 0.08), transparent 60%), var(--fl-mica); }
+  .login-card { width: 360px; padding: 40px 32px; text-align: left; background: var(--fl-flyout) !important; }
+  .login-card h1 { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: 0; }
+  .login-card p { color: var(--fl-text-2); }
+  .primary-btn { height: 40px; padding: 0 16px; border-radius: var(--fl-r-ctl) !important; font-size: 14px; }
+  .error { color: var(--fl-danger); }
+  .impersonate-banner { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; font-size: 13px; }
+  .impersonate-banner button { border-radius: var(--fl-r-ctl); }
+
+/* ── 17) Čtečky, prezentace, nastavení: společné prvky ─────────────── */
+  .pdf-btn, .pdf-tool-btn { border-radius: var(--fl-r-ctl) !important; transition: background var(--fl-t-fast) linear; }
+  .pdf-toolbar, .gdocs-toolbar { background: rgba(32, 32, 32, 0.92); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); }
+  .pdf-tool-btn.active { background: var(--fl-accent) !important; color: var(--fl-on-accent) !important; }
+}
+}
+
+/* ── 18) Pohyb ────────────────────────────────────────────────────────
+   Fluent motion: 83 / 167 / 250 / 333 ms, zpomalující křivka; vstupy prvků jsou posun 12–24 px s průhledností.      */
+@keyframes fl-enter  { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes fl-rise   { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes fl-fade   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fl-flyout { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes fl-dialog { from { opacity: 0; transform: scale(0.94) translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fl-pane   { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes fl-ring   { to { transform: rotate(360deg); } }
+@keyframes fl-shimmer { to { background-position: -200% 0; } }
+
+/* zvýraznění pod kurzorem (Reveal): fluent.js nastavuje --mx / --my */
+@media (min-width: 769px) and (hover: hover) {
+  html:root:root:root:root:root:root:root:root:root:root body#body .fl-reveal.fl-reveal { background-image: radial-gradient(120px circle at var(--mx, -200px) var(--my, -200px), color-mix(in srgb, var(--fl-text) 7%, transparent), transparent 70%) !important; }
+  html:root:root:root:root:root:root:root:root:root:root body#body .fl-reveal.fl-card.fl-card { background-image: radial-gradient(220px circle at var(--mx, -400px) var(--my, -400px), color-mix(in srgb, var(--fl-accent) 7%, transparent), transparent 70%) !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body *, html:root body *::before, html:root body *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}
