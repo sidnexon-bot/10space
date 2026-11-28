@@ -401,6 +401,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      background: #fff;
     }
 
     .mobile-profile-menu {
@@ -1180,6 +1181,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      background: #fff;
     }
     .sidebar-profile-name {
       font-size: 14px;
@@ -1945,7 +1947,7 @@ window.handleGoogleLogin = async () => {
       await signOut(auth);
       return;
     }
-    currentUser = { ...member, photoURL: result.user.photoURL };
+    currentUser = { ...member, photoURL: await tenRealPhoto(result.user.photoURL) };
   } catch(err) {
     document.getElementById("login-error").textContent = "Chyba: " + err.message;
     document.getElementById("login-error").classList.remove("hidden");
@@ -1978,7 +1980,7 @@ onAuthStateChanged(auth, async (user) => {
       window.tenBusy?.release("deeplink");
       return;
     }
-    currentUser = { ...member, photoURL: user.photoURL };
+    currentUser = { ...member, photoURL: await tenRealPhoto(user.photoURL) };
     showApp();
   } else {
     hideSplash();
@@ -1986,6 +1988,15 @@ onAuthStateChanged(auth, async (user) => {
     document.getElementById("login-screen")?.classList.remove("hidden");
   }
 });
+
+// Profilová kolečka: iniciály (první a poslední slovo jména, jako v 10base) a fotka z Google účtu.
+// Výchozí avatar Google (písmeno na barevném pozadí u účtu bez fotky, malé PNG) se za fotku nepovažuje.
+window.tenInitials = (name) => String(name || "?").trim().split(/\s+/).filter(Boolean).map(w => w[0]).filter((c, k, a) => k === 0 || k === a.length - 1).join("").toUpperCase() || "?";
+async function tenRealPhoto(url) {
+  if (!url) return "";
+  try { const b = await (await fetch(url)).blob(); return b.type === "image/png" && b.size < 3000 ? "" : url; }
+  catch (e) { return url; }
+}
 
 function showApp() {
   document.getElementById("body").classList.remove("login-page");
@@ -2004,7 +2015,7 @@ function showApp() {
     if (sidebarInitials) sidebarInitials.style.display = "none";
   } else if (sidebarInitials) {
     const name = currentUser.name || currentUser.email || "?";
-    sidebarInitials.textContent = name.slice(0, 2).toUpperCase();
+    sidebarInitials.textContent = tenInitials(name);
     if (sidebarImg) sidebarImg.style.display = "none";
   }
 
@@ -2017,7 +2028,7 @@ function showApp() {
     if (mobileAvatarInitials) mobileAvatarInitials.style.display = "none";
   } else if (mobileAvatarInitials) {
     const name = currentUser.name || currentUser.email || "?";
-    mobileAvatarInitials.textContent = name.slice(0, 2).toUpperCase();
+    mobileAvatarInitials.textContent = tenInitials(name);
   }
 
   // Zobraz skeleton
@@ -4614,8 +4625,8 @@ window.openProfileSheet = (e) => {
   document.getElementById("mob-profile-role").textContent = currentUser?.role || "";
   const av = document.getElementById("mob-profile-avatar");
   av.textContent = "";
-  if (currentUser?.photoURL) { const im = document.createElement("img"); im.alt = ""; im.src = currentUser.photoURL; im.onerror = () => { av.textContent = (currentUser?.name || currentUser?.email || "?").slice(0, 2).toUpperCase(); }; av.appendChild(im); }
-  else av.textContent = (currentUser?.name || currentUser?.email || "?").slice(0, 2).toUpperCase();
+  if (currentUser?.photoURL) { const im = document.createElement("img"); im.alt = ""; im.src = currentUser.photoURL; im.onerror = () => { av.textContent = tenInitials(currentUser?.name || currentUser?.email); }; av.appendChild(im); }
+  else av.textContent = tenInitials(currentUser?.name || currentUser?.email);
   menu.classList.add("active");
   document.getElementById("mobile-avatar-btn")?.setAttribute("aria-expanded", "true");
   setTimeout(() => { document.addEventListener("click", closeMobileProfileMenu, { once: true }); document.addEventListener("keydown", profileMenuKey); }, 0);

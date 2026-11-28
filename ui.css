@@ -68,7 +68,7 @@ body.dark .tn-menu { background: #18181b; box-shadow: 0 20px 54px rgba(0, 0, 0, 
 }
 .pm-info { display: flex; align-items: center; gap: 14px; padding: 12px 12px 14px; }
 .pm-avatar { flex: none; width: 54px; height: 54px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, #ff6a57, #EE220C); color: #fff; font-size: 19px; font-weight: 700; letter-spacing: 0.02em; box-shadow: 0 0 0 3px color-mix(in srgb, #EE220C 22%, transparent); }
-.pm-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pm-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; background: #fff; }
 .pm-id { min-width: 0; display: grid; gap: 2px; }
 .pm-name { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; color: var(--text, #1c1c1e); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pm-email { font-size: 12.5px; color: var(--muted, #8e8e93); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

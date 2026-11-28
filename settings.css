@@ -71,7 +71,8 @@ button.st-nav:focus-visible { outline: 2px solid var(--accent, #EE220C); outline
 .st-prof { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 10px 14px !important; margin-top: 8px; }
 .st-prof b { font-size: 20px; font-weight: 600; display: block; overflow-wrap: anywhere; }
 .st-prof .st-nsub { display: block; margin-top: 2px; }
-.st-av { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #5ac8fa, #007aff); color: #fff; font-size: 20px; font-weight: 600; }
+.st-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.st-av { position: relative; overflow: hidden; width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, #5ac8fa, #007aff); color: #fff; font-size: 20px; font-weight: 600; }
 .st-static .drive-toolbar-btn { flex: none; min-height: 44px; }
 .st-sub-view .st-card + .st-card { margin-top: 14px; }
 /* Android: tonální kolečka s ikonou, hodnota pod názvem, bez dělicích čar, nadpisy skupin ve větě */

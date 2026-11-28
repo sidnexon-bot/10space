@@ -97,8 +97,9 @@
   function hubHtml() {
     var u = (ctx() && ctx().user) || {}, vis = dashboardCards(), nTheme = (THEMES.filter(function (t) { return t[0] === S.theme; })[0] || THEMES[2])[1];
     var ini = String(u.name || u.email || "?").trim().split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).filter(function (c, k, a) { return k === 0 || k === a.length - 1; }).join("").toUpperCase() || "?";
+    var photo = u.photoURL ? '<img src="' + esc(u.photoURL) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : "";
     var V = globalThis.TEN_VERSION || {}, date = V.date ? V.date.split("-").reverse().map(Number).join(". ") : "";
-    return '<div class="dashboard-card st-grp st-prof"><span class="st-av" aria-hidden="true">' + esc(ini) + '</span><span class="st-nl"><b>' + esc(u.name || u.email || "Můj profil") + "</b>" + (u.role ? '<span class="st-nsub" style="display:block">' + esc(u.role) + "</span>" : "") + "</span></div>" +
+    return '<div class="dashboard-card st-grp st-prof"><span class="st-av" aria-hidden="true">' + esc(ini) + photo + '</span><span class="st-nl"><b>' + esc(u.name || u.email || "Můj profil") + "</b>" + (u.role ? '<span class="st-nsub" style="display:block">' + esc(u.role) + "</span>" : "") + "</span></div>" +
       '<h2 class="st-sec">Přizpůsobit</h2><div class="dashboard-card st-grp">' + navRow("vzhled", "sun", "#5856d6", "Vzhled", nTheme) + navRow("prehled", "grid", "#007aff", "Přehled", vis.length + " " + cz(vis.length, "karta", "karty", "karet")) + "</div>" +
       (isAdminUser() ? '<h2 class="st-sec">Správa</h2><div class="dashboard-card st-grp">' + navRow("sprava", "tool", "#ff9500", "Správa", "Převod poznámek") + "</div>" : "") +
       '<h2 class="st-sec">O aplikaci</h2><div class="dashboard-card st-grp"><div class="st-nav st-static"><span class="st-nic" style="background:#EE220C" aria-hidden="true">' + ICON.dl + '</span><span class="st-nl">10space ' + esc(V.version || "") + '<span class="st-nsub" style="display:block">Vydáno ' + esc(date) + '</span></span><button type="button" class="drive-toolbar-btn" data-check-update="1"><span id="st-upd-label">Zkontrolovat</span></button></div></div>';

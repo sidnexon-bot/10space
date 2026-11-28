@@ -3,6 +3,11 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 3.22.0 (28. 11. 2026)
+- Profilový avatar: iniciály jsou stejné jako v 10base (první a poslední slovo jména, např. ZV), v postranním panelu, na mobilním tlačítku, v menu profilu i v Nastavení.
+- Nastavení: v kartě profilu je profilová fotka z Google účtu, když ji člen má.
+- Výchozí avatar Google (písmeno na barevném pozadí u účtu bez nahrané fotky) se za fotku nepovažuje, zobrazí se iniciály. Průhledná fotka má bílý podklad.
+
 ## 3.21.0 (27. 11. 2026)
 - Nastavení je rozcestník místo jedné dlouhé stránky: nahoře profil (iniciály, jméno, role), pod ním skupiny Přizpůsobit (Vzhled, Přehled), Správa (jen administrátor: převod poznámek) a O aplikaci (verze a kontrola aktualizací). Řádky mají barevnou ikonu, aktuální hodnotu a šipku; každá položka otevře podstránku s tlačítkem „Nastavení“. Podstránka se zapisuje do historie, takže tlačítko Zpět (i na Androidu) vrací na rozcestník. Funkce a ukládání jsou beze změny. Vzhled podle platformy: iPhone seskupené bloky s ikonami v barevných čtvercích, Android Material 3 s tonálními kolečky.
 
