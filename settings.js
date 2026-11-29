@@ -132,13 +132,19 @@
   }
   function pageHtml() {
     if (VIEW === "sprava" && !isAdminUser()) VIEW = null;
+    if (document.body.classList.contains("fl-split")) { // počítač: kategorie vlevo, obsah vpravo (jako Nastavení ve Windows)
+      var cur = VIEW && VIEWS[VIEW] ? VIEW : "vzhled"; VIEW = cur;
+      return '<div class="st-two"><div class="cal-bar"><button type="button" class="drive-toolbar-btn st-back" data-back="1">' + ICON.back + "<span>Zpět</span></button><h2 class=\"view-h\">Nastavení</h2></div>" +
+        '<div class="st-two-body"><nav class="st-two-nav" aria-label="Nastavení">' + hubHtml().replace('data-go="' + cur + '"', 'data-go="' + cur + '" data-sel="1"') + "</nav>" +
+        '<section class="st-two-pane"><h2 class="st-ptitle" tabindex="-1">' + esc(VIEWS[cur]) + "</h2>" + viewHtml(cur) + "</section></div></div>";
+    }
     var sub = VIEW && VIEWS[VIEW];
     return '<div class="st-wrap' + (sub ? " st-sub-view" : "") + '"><button type="button" class="drive-toolbar-btn st-back" data-back="1">' + ICON.back + "<span>" + (sub ? "Nastavení" : "Zpět") + "</span></button>" +
       (sub ? '<h1 class="st-ptitle" tabindex="-1">' + esc(VIEWS[VIEW]) + "</h1>" + viewHtml(VIEW) : '<h1 class="st-title">Nastavení</h1>' + hubHtml()) + "</div>";
   }
   function go(v, push) { // rozcestník ↔ podstránka; podstránka se zapisuje do historie, ať tlačítko Zpět (i na Androidu) vrací na rozcestník
     VIEW = v && VIEWS[v] ? v : null;
-    if (push && VIEW) { try { history.pushState({ stView: VIEW }, ""); } catch (e) { /* bez historie */ } }
+    if (push && VIEW && !document.body.classList.contains("fl-split")) { try { history.pushState({ stView: VIEW }, ""); } catch (e) { /* bez historie */ } }
     if (!area || !area.isConnected) return;
     area.innerHTML = pageHtml(); area.scrollTop = 0; if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
     var w = area.querySelector(".st-wrap"); if (w) w.classList.add("st-anim");

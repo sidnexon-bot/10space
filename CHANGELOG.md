@@ -3,6 +3,11 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 3.24.0 (29. 11. 2026)
+- Počítač (od šířky 1025 px): rozložení pro šířku. Základní písmo 13 px, řádky souborů 36 px, tlačítka 28 px. Drive má tři panely: vlevo strom složek (rozbalovací, vybraná složka se zvýrazní, ukazuje jen složky, na které má člen přístup), uprostřed tabulka souborů a vpravo podrobnosti; při otevřeném panelu podrobností se skryje sloupec Kód.
+- Projekty jsou řádky tabulky (název, datum, místo, popis) místo karet. Přehled bez karet ve sloupcích. Nastavení je ve dvou panelech (kategorie vlevo, obsah vpravo).
+- Telefon a tablet beze změny.
+
 ## 3.23.0 (29. 11. 2026)
 - Počítač (od šířky 769 px): nový vzhled ve stylu Microsoft Fluent (Windows 11, WinUI 3) s červeným akcentem značky. Mica pozadí a obsahová vrstva se zaobleným rohem, levý panel jako NavigationView s plynule se posouvajícím indikátorem, příkazový panel, seznam a dlaždice souborů, karty Přehledu a Projektů, panel podrobností, nabídky a dialogy s rozostřením, Nastavení jako karty nastavení, detail projektu. Světlý i tmavý režim.
 - Písmo Segoe UI Variable, záloha Selawik (Microsoft, SIL OFL; soubory ve fonts/). Tenké posuvníky jako ve Windows 11, animace podle Fluent (náběh, zvýraznění pod kurzorem, stisk), vypnou se při omezeném pohybu.

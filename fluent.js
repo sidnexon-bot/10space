@@ -52,7 +52,67 @@
     }, { passive: true });
   }
 
+
+  /* Drive na počítači: vlevo strom složek (třetí panel vedle seznamu a podrobností) */
+  var ROOT = "0B23cZAlYDWOndmtIZU45WWJrbWM", open = {}, lastSig = "";
+  function allowed(id) { return !window.getUserAccess || window.getUserAccess(id) !== "none"; }
+  function kids(pid) {
+    var F = window.driveFolders || {};
+    return Object.keys(F).filter(function (id) { return F[id].parentId === pid && allowed(id); })
+      .sort(function (a, b) { return String(F[a].name).localeCompare(String(F[b].name), "cs"); });
+  }
+  function chain(id) { var F = window.driveFolders || {}, p = []; while (id && F[id] && id !== ROOT && p.length < 40) { p.push(id); id = F[id].parentId; } return p; }
+  function esc2(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  var FOLDER_IC = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l1.8 2H19.5A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z" fill="rgba(255,185,0,.32)" stroke="#c99a1c" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  function row(id, name, depth, cur, hasKids, isOpen) {
+    return '<div class="flt-row' + (id === cur ? ' sel' : '') + '" data-id="' + esc2(id) + '" style="padding-left:' + (8 + depth * 14) + 'px" role="treeitem"' + (hasKids ? ' aria-expanded="' + isOpen + '"' : '') + '>' +
+      (hasKids ? '<button type="button" class="flt-chev' + (isOpen ? ' on' : '') + '" data-tog="' + esc2(id) + '" aria-label="' + (isOpen ? 'Sbalit' : 'Rozbalit') + '"><svg viewBox="0 0 24 24" width="12" height="12"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '<span class="flt-chev"></span>') +
+      FOLDER_IC + '<span class="flt-name">' + esc2(name) + '</span></div>';
+  }
+  function branch(pid, depth, cur) {
+    var F = window.driveFolders || {}, out = "";
+    kids(pid).forEach(function (id) {
+      var k = kids(id), isOpen = !!open[id] && k.length > 0;
+      out += row(id, F[id].name, depth, cur, k.length > 0, isOpen);
+      if (isOpen) out += branch(id, depth + 1, cur);
+    });
+    return out;
+  }
+  function treeRender() {
+    var host = document.getElementById("fl-tree"); if (!host) return;
+    var cur = window.currentFolder || ROOT, F = window.driveFolders || {};
+    chain(cur).slice(1).forEach(function (id) { open[id] = true; });
+    var sig = Object.keys(F).length + "|" + cur + "|" + Object.keys(open).filter(function (k) { return open[k]; }).join(",");
+    if (sig === lastSig && host.firstChild) return;
+    lastSig = sig;
+    host.innerHTML = '<div class="flt-head">Složky</div>' + row(ROOT, "Drive", 0, cur, false, true) + branch(ROOT, 1, cur);
+  }
+  function treeShow() {
+    var on = !!document.querySelector("#tab-folders.active") && document.body.classList.contains("fl-split") && mq.matches;
+    document.body.classList.toggle("fl-tree-on", on);
+    if (on) treeRender();
+  }
+  function treeStart() {
+    var ab = document.querySelector(".app-body"); if (!ab || document.getElementById("fl-tree")) return;
+    var host = document.createElement("aside"); host.id = "fl-tree"; host.setAttribute("role", "tree"); host.setAttribute("aria-label", "Složky");
+    ab.insertBefore(host, ab.querySelector(".main-content"));
+    host.addEventListener("click", function (e) {
+      var tg = e.target.closest && e.target.closest("[data-tog]");
+      if (tg) { e.stopPropagation(); var id = tg.dataset.tog; open[id] = !open[id]; lastSig = ""; treeRender(); return; }
+      var r = e.target.closest && e.target.closest(".flt-row"); if (!r) return;
+      var id2 = r.dataset.id;
+      if (id2 === ROOT) { if (window.navigateToDriveFolderById) window.navigateToDriveFolderById(null); }
+      else if (window.navigateToDriveFolder) window.navigateToDriveFolder(id2);
+    });
+    var bc = document.getElementById("breadcrumb"); if (bc) new MutationObserver(treeShow).observe(bc, { childList: true, subtree: true });
+    var tabs = document.querySelector(".sidebar-tabs"); if (tabs) new MutationObserver(treeShow).observe(tabs, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    setInterval(treeShow, 1500);
+    treeShow();
+  }
+
   function start() {
+    if (window.innerWidth >= 1025) document.body.classList.add("fl-split");
+    treeStart();
     watchTabs();
     var area = document.getElementById("content-area");
     if (area) { stagger(area); new MutationObserver(function () { stagger(area); }).observe(area, { childList: true, subtree: true }); }
