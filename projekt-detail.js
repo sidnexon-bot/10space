@@ -22,6 +22,7 @@
 
   var sec = function (title, right) { return '<div class="pd-sec"><span>' + esc(title) + "</span><span>" + (right || "") + "</span></div>"; };
   var row = function (k, v) { return '<tr><td>' + esc(k) + '</td><td colspan="3">' + v + "</td></tr>"; };
+  var grp = function (inner, cls) { return '<div class="pd-g' + (cls ? " " + cls : "") + '">' + inner + "</div>"; };   // celá sekce: na šířku se řadí do sloupců a nerozdělí se
   var gap = function (text) { return '<span class="pd-gap">' + esc(text) + "</span>"; };
 
   // plán dne akce: harmonogram, přípravné akce a ukončení z rideru, podle času
@@ -177,26 +178,27 @@
 
     var out = '<div class="pd-sheet">';
     if (missing.length) out += '<div class="pd-miss"><b>Chybí ' + missing.length + " " + plural(missing.length, "údaj", "údaje", "údajů") + ":</b> " + esc(missing.join(", ")) + ". Doplňují se ve formuláři akce v 10base.</div>";
-    out += sec("Informace") + "<table>" + info + "</table>";
+    out += grp(sec("Informace") + "<table>" + info + "</table>");
 
     // popis od Marka (jako dřív: administrátor ho upraví a přegeneruje)
     var wikiAdmin = o.user && o.user.role === "ADMIN";
-    out += sec("Popis (AI)") + '<div class="pd-wiki projekt-wiki-text" id="wiki-text" contenteditable="' + (wikiAdmin ? "true" : "false") + '">' + esc(projekt.wikiText || "Zatím žádný popis.") + "</div>";
-    if (wikiAdmin) out += '<div class="projekt-wiki-actions"><button class="projekt-wiki-btn" onclick="ulozitWiki(\'' + esc(o.projektId) + '\')">Uložit</button> <button class="projekt-wiki-btn ai" onclick="regenerovatWiki(\'' + esc(o.projektId) + '\')">Přegenerovat Markem</button></div>';
+    var wiki = sec("Popis (AI)") + '<div class="pd-wiki projekt-wiki-text" id="wiki-text" contenteditable="' + (wikiAdmin ? "true" : "false") + '">' + esc(projekt.wikiText || "Zatím žádný popis.") + "</div>";
+    if (wikiAdmin) wiki += '<div class="projekt-wiki-actions"><button class="projekt-wiki-btn" onclick="ulozitWiki(\'' + esc(o.projektId) + '\')">Uložit</button> <button class="projekt-wiki-btn ai" onclick="regenerovatWiki(\'' + esc(o.projektId) + '\')">Přegenerovat Markem</button></div>';
+    out += grp(wiki);
 
-    out += sec("Plán akce") + "<table>" + (plan.length ? plan.map(function (p) {
+    out += grp(sec("Plán akce") + "<table>" + (plan.length ? plan.map(function (p) {
       return '<tr><td class="pd-t">' + esc(p.cas || "—") + '</td><td colspan="2"><b>' + esc(p.co) + "</b>" + (p.pozn ? ' <span class="pd-m">' + esc(p.pozn) + "</span>" : "") + "</td></tr>";
-    }).join("") : '<tr><td class="pd-t">—</td><td colspan="2">' + gap("harmonogram dne není vyplněn") + "</td></tr>") + "</table>";
+    }).join("") : '<tr><td class="pd-t">—</td><td colspan="2">' + gap("harmonogram dne není vyplněn") + "</td></tr>") + "</table>");
 
-    out += sec("Podrobný program", prog.min ? esc(Math.round(prog.min) + " min") : "") + (prog.rows.length ? programTable(prog.rows, members) : "<table><tr><td>" + gap("program není vyplněn") + "</td></tr></table>");
+    out += grp(sec("Podrobný program", prog.min ? esc(Math.round(prog.min) + " min") : "") + (prog.rows.length ? programTable(prog.rows, members) : "<table><tr><td>" + gap("program není vyplněn") + "</td></tr></table>"), "pd-wide");
 
     var folders = "";
     if (projekt.drivePodkladyId) folders += folderRow(projekt.drivePodkladyId, "Podklady");
     if (projekt.driveSmlouvyId && admin) folders += folderRow(projekt.driveSmlouvyId, "Smlouvy a faktury");
     if (projekt.driveFotkyId) folders += folderRow(projekt.driveFotkyId, "Fotky a nahrávky");
-    out += sec("Složky projektu", admin && projekt.driveSmlouvyId ? uploadBox(o.projektId, projekt.driveSmlouvyId) : "") + (folders ? '<table class="pd-files">' + folders + "</table>" : '<div class="pd-hint">Projekt zatím nemá složky.</div>');
-    out += '<div id="pd-finance"></div>';
-    out += sec("Interní") + "<table>" + row("Interní kód", '<span class="kd-row" data-kod-row="' + esc(o.projektId) + '"></span>') + "</table>";
+    out += grp(sec("Složky projektu", admin && projekt.driveSmlouvyId ? uploadBox(o.projektId, projekt.driveSmlouvyId) : "") + (folders ? '<table class="pd-files">' + folders + "</table>" : '<div class="pd-hint">Projekt zatím nemá složky.</div>'));
+    out += '<div id="pd-finance" class="pd-g"></div>';
+    out += grp(sec("Interní") + "<table>" + row("Interní kód", '<span class="kd-row" data-kod-row="' + esc(o.projektId) + '"></span>') + "</table>");
     return out + "</div>";
   }
 

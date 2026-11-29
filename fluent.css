@@ -163,7 +163,7 @@ html:root:root:root:root:root:root:root:root:root body#body {
   :focus-visible { outline: 2px solid var(--fl-text); outline-offset: 2px; border-radius: 4px; transition: outline-offset var(--fl-t-fast) var(--fl-ease); }
   input:focus-visible, textarea:focus-visible, select:focus-visible, .field:focus-visible { outline: none; }
   #app-screen { background: transparent; }
-  &.dark .app-body, &.dark .content-area, &.dark #content-area, &.dark .list-container, &.dark .projekt-overlay, &.dark .projekt-detail-body { background: transparent !important; }
+  &.dark .app-body, &.dark .content-area, &.dark #content-area, &.dark .list-container, &.dark .projekt-detail-body { background: transparent !important; }
   &.dark .main-content { background: var(--fl-layer) !important; }
   &.dark .left-sidebar, &.dark .right-sidebar { background: transparent !important; }
   &.dark .right-sidebar { background: var(--fl-layer) !important; }
@@ -354,6 +354,16 @@ html:root:root:root:root:root:root:root:root:root body#body {
   .pd-sheet th { font-size: 12px; color: var(--fl-text-2); }
   .pd-sheet td:first-child { font-weight: 600; }
   .pd-sheet table.pd-rt th, .pd-sheet table.pd-rt td { border-color: var(--fl-divider); }
+  /* detail projektu na šířku: části ve dvou sloupcích, program (široká tabulka) přes obě; prázdná sekce financí se neukazuje */
+  .pd-g:empty { display: none; }
+  @media (min-width: 1025px) {
+    .projekt-detail { max-width: 1240px; }
+    .pd-sheet { column-count: 2; column-gap: 56px; }
+    .pd-g { break-inside: avoid; padding-top: 22px; }
+    .pd-g > .pd-sec:first-child { margin-top: 0; }
+    .pd-miss + .pd-g { padding-top: 12px; }
+    .pd-miss, .pd-g.pd-wide { column-span: all; }
+  }
   .pd-m, .pd-sheet td.pd-t, .pd-gap, .pd-hint, .pd-empty td { color: var(--fl-text-2); }
   .pd-row { transition: background var(--fl-t-fast) linear; }
   .pd-row:hover td { background: var(--fl-subtle-hover); }
@@ -540,6 +550,11 @@ html:root:root:root:root:root:root:root:root:root body#body {
   #fl-tree { display: none; }
   &.fl-tree-on #fl-tree { display: block; flex: 0 0 248px; width: 248px; margin-top: 8px; overflow-y: auto; padding: 12px 8px 24px; background: var(--fl-layer); border-top: 1px solid var(--fl-card-stroke); border-left: 1px solid var(--fl-card-stroke); border-top-left-radius: var(--fl-r-overlay); border-right: 1px solid var(--fl-divider); animation: fl-pane var(--fl-t-slower) var(--fl-ease-decel) both; }
   &.fl-tree-on .main-content { border-left: 0; border-top-left-radius: 0; }
+  /* pod 1300 px se strom složek schová: s otevřenými podrobnostmi by seznamu souborů zbylo jen pár stovek pixelů a názvy by zmizely */
+  @media (max-width: 1299px) {
+    &.fl-tree-on #fl-tree { display: none; }
+    &.fl-tree-on .main-content { border-left: 1px solid var(--fl-card-stroke); border-top-left-radius: var(--fl-r-overlay); }
+  }
   .flt-head { padding: 2px 10px 8px; font-size: 12px; font-weight: 600; color: var(--fl-text-2); }
   .flt-row { position: relative; display: flex; align-items: center; gap: 6px; height: 30px; padding-right: 8px; border-radius: var(--fl-r-ctl); cursor: pointer; font-size: 13px; color: var(--fl-text); transition: background var(--fl-t-fast) linear; }
   .flt-row:hover { background: var(--fl-subtle-hover); }

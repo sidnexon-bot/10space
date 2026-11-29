@@ -3,6 +3,10 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 3.24.1 (29. 11. 2026)
+- Počítač: oprava po kontrole rozložení. Detail projektu je na šířce od 1025 px ve dvou sloupcích (Informace a Popis vlevo, Plán akce vpravo, Program přes celou šířku, dole Složky a Interní) a v tmavém režimu už neprosvítá přehled pod ním. Pod 1300 px se strom složek schová, aby se seznamu souborů s otevřenými podrobnostmi vešly názvy.
+- Telefon a tablet beze změny.
+
 ## 3.24.0 (29. 11. 2026)
 - Počítač (od šířky 1025 px): rozložení pro šířku. Základní písmo 13 px, řádky souborů 36 px, tlačítka 28 px. Drive má tři panely: vlevo strom složek (rozbalovací, vybraná složka se zvýrazní, ukazuje jen složky, na které má člen přístup), uprostřed tabulka souborů a vpravo podrobnosti; při otevřeném panelu podrobností se skryje sloupec Kód.
 - Projekty jsou řádky tabulky (název, datum, místo, popis) místo karet. Přehled bez karet ve sloupcích. Nastavení je ve dvou panelech (kategorie vlevo, obsah vpravo).
