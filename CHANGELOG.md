@@ -3,6 +3,10 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 3.24.2 (29. 11. 2026)
+- Počítač: sjednocená tlačítka (výška 32 px, písmo 13 px, zaoblení 4 px; přepínače voleb 28 px) a pole (výška 32 px, zaoblení 4 px, i telefon, adresa a soubor). Odstraněna světlá skvrna sledující myš (seká se).
+- Telefon a tablet beze změny.
+
 ## 3.24.1 (29. 11. 2026)
 - Počítač: oprava po kontrole rozložení. Detail projektu je na šířce od 1025 px ve dvou sloupcích (Informace a Popis vlevo, Plán akce vpravo, Program přes celou šířku, dole Složky a Interní) a v tmavém režimu už neprosvítá přehled pod ním. Pod 1300 px se strom složek schová, aby se seznamu souborů s otevřenými podrobnostmi vešly názvy.
 - Telefon a tablet beze změny.
