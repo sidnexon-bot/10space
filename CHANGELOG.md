@@ -3,6 +3,9 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 3.24.3 (1. 12. 2026)
+Stavový řádek iPhonu (aplikace na ploše) teď sleduje režim aplikace, ne systému, stejně jako v 10chat: stránka jde pod průhledný stavový řádek (`apple-mobile-web-app-status-bar-style` = `black-translucent`, `viewport-fit=cover`), takže světlý nebo tmavý režim přepnutý v aplikaci změní i lištu nahoře. Obsah se odsadí o bezpečnou zónu, přilepené záhlaví drží pod ní a pevný proužek zakrývá obsah, který se pod stavovým řádkem posouvá. Barva lišty se přepíná i při změně třídy `dark` na `html` (platform.js), ne jen na `body`.
+
 ## 3.24.2 (29. 11. 2026)
 - Počítač: sjednocená tlačítka (výška 32 px, písmo 13 px, zaoblení 4 px; přepínače voleb 28 px) a pole (výška 32 px, zaoblení 4 px, i telefon, adresa a soubor). Odstraněna světlá skvrna sledující myš (seká se).
 - Telefon a tablet beze změny.

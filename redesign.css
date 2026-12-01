@@ -1245,3 +1245,13 @@ html[data-platform="android"] body.dark :is(.btn-danger, .modal-btn-danger, .pro
 /* ovládání akordeonů klávesnicí: viditelné zaostření */
 [role="button"][aria-controls]:focus-visible { outline: 2px solid var(--accent, #007aff); outline-offset: 2px; border-radius: 10px; }
 html[data-platform="android"] body :is(.btn-primary, .btn-secondary, .btn-danger, .btn-success, .btn-info, .btn-neutral, .btn-add, .btn-google, .primary-btn, .modal-btn, .detail-save-btn, .detail-cancel-btn):not([style*="padding"]):not(.accordion-btn):not(#_a):not(#_b) { min-height: 40px !important; height: auto !important; padding-top: 0 !important; padding-bottom: 0 !important; line-height: 1.25; }   /* :not(#_a) zvyšuje specificitu nad pravidlo s #btn-ares; svislé odsazení 0, výšku drží min-height */
+
+/* ── Stavový řádek iPhonu v aplikaci na ploše ───────────────────────────
+   Stejně jako v 10chat: stránka jde pod průhledný stavový řádek (apple-mobile-web-app-status-bar-style = black-translucent
+   a viewport-fit=cover), barvu mu tedy dává pozadí stránky a sleduje režim aplikace, ne systému. Obsah se odsadí o bezpečnou
+   zónu, přilepené záhlaví drží pod ní a pevný proužek #ten-tint (platform.js) zakrývá obsah, který se pod stavovým řádkem posouvá.
+   Mimo iPhone s výřezem jsou všechny hodnoty env() nulové a nic se nemění. */
+body { padding-top: env(safe-area-inset-top, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.topbar { top: env(safe-area-inset-top, 0px); }
+@media (display-mode: standalone) { #ten-tint { z-index: 99 !important; height: env(safe-area-inset-top, 0px) !important; } }
+@media (max-width: 768px) { body #app-screen { min-height: calc(100vh - env(safe-area-inset-top, 0px)); min-height: calc(100dvh - env(safe-area-inset-top, 0px)); } }

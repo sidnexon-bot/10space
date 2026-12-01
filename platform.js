@@ -48,10 +48,13 @@
     t.style.backgroundColor = bg;
     one('color-scheme').setAttribute('content', dark ? 'dark' : 'light');
   };
-  function sync() { window.tenChrome(document.body.classList.contains('dark')); }
+  // Režim aplikace je třída dark na body (aplikace) nebo na html (úvodní stránky). Při změně platí ta třída, která se změnila.
+  function isDark() { return document.documentElement.classList.contains('dark') || document.body.classList.contains('dark'); }
   document.addEventListener('DOMContentLoaded', function () {
-    sync();
-    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    window.tenChrome(isDark());
+    var mo = new MutationObserver(function (list) { window.tenChrome(list[list.length - 1].target.classList.contains('dark')); });
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   });
 })();
 
