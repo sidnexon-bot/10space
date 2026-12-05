@@ -3,6 +3,10 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 3.24.4 (4. 12. 2026)
+- Drive na telefonu: po označení souborů měla lišta Stáhnout / Přesunout / Smazat kulatá tlačítka, přes která přetékaly a překrývaly se popisky. Tlačítka jsou teď jen s ikonou (popisek zůstává pro čtečku i jako nápověda).
+- Vzhled: bez emoji v pozdravu na Přehledu a u místa projektu (ikona špendlíku jako jinde v aplikaci).
+
 ## 3.24.3 (1. 12. 2026)
 Stavový řádek iPhonu (aplikace na ploše) teď sleduje režim aplikace, ne systému, stejně jako v 10chat: stránka jde pod průhledný stavový řádek (`apple-mobile-web-app-status-bar-style` = `black-translucent`, `viewport-fit=cover`), takže světlý nebo tmavý režim přepnutý v aplikaci změní i lištu nahoře. Obsah se odsadí o bezpečnou zónu, přilepené záhlaví drží pod ní a pevný proužek zakrývá obsah, který se pod stavovým řádkem posouvá. Barva lišty se přepíná i při změně třídy `dark` na `html` (platform.js), ne jen na `body`.
 

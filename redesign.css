@@ -1255,3 +1255,10 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-left: env(safe-area-i
 .topbar { top: env(safe-area-inset-top, 0px); }
 @media (display-mode: standalone) { #ten-tint { z-index: 99 !important; height: env(safe-area-inset-top, 0px) !important; } }
 @media (max-width: 768px) { body #app-screen { min-height: calc(100vh - env(safe-area-inset-top, 0px)); min-height: calc(100dvh - env(safe-area-inset-top, 0px)); } }
+
+/* Hromadné akce se soubory (Stáhnout / Přesunout / Smazat) jsou na telefonu kulatá tlačítka jen s ikonou (popisek je v aria-label).
+   Obecné pravidlo tlačítek výše jim vracelo písmo 14 px a odsazení, takže se popisky přes sebe překrývaly. */
+@media (max-width: 768px) {
+  html[data-platform] .multi-toolbar .multi-toolbar-btn { font-size: 0; padding: 0; gap: 0; width: 40px; min-width: 40px; }
+  html[data-platform] .multi-toolbar .multi-toolbar-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+}

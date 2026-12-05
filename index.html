@@ -2792,7 +2792,7 @@ async function renderDashboard() {
 
   area.innerHTML = `
     <div class="dashboard-header">
-      <div class="dashboard-greeting">${pozdrav}${jmenoVokativ ? ", " + jmenoVokativ : ""} 👋</div>
+      <div class="dashboard-greeting">${pozdrav}${jmenoVokativ ? ", " + jmenoVokativ : ""}</div>
       <div class="dashboard-date">${datum}</div>
     </div>
     <div class="dashboard-grid">
@@ -4320,7 +4320,7 @@ async function renderProjekty() {
           <div class="projekt-card-name">${driveEsc(p.nazev || "—")}</div>
           <div class="projekt-card-datum">${datum}</div>
         </div>
-        ${p.misto ? `<div class="projekt-card-misto">📍 ${driveEsc(p.misto)}</div>` : ""}
+        ${p.misto ? `<div class="projekt-card-misto"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>${driveEsc(p.misto)}</div>` : ""}
         ${p.wikiText ? `
           <div class="projekt-card-wiki">${driveEsc(p.wikiText)}</div>
           <div style="display:flex;align-items:center;gap:4px;margin-top:6px;font-size:11px;color:#8e8e93">
