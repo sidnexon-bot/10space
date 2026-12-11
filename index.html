@@ -1645,7 +1645,7 @@
       <button class="search-hamburger" onclick="openSearchFilterSheet()" id="search-filter-btn">
         <svg id="search-filter-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
-      <input class="search-input" id="search-input" type="text" placeholder="Prohledat 10space" oninput="handleSearch(this.value)">
+      <input class="search-input" id="search-input" type="text" placeholder="Prohledat 10space" oninput="handleSearch(this.value)" onkeydown="handleSearchKey(event)" autocomplete="off">
     </div>
   </div>
 
@@ -1785,6 +1785,10 @@
           </button>
         </div>
       
+        <button class="drive-toolbar-btn drive-filter-btn" id="drive-filter-btn" onclick="openFilterSheet()" aria-label="Filtr" title="Filtr" aria-haspopup="dialog" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          <span id="filter-label">Filtr</span>
+        </button>
         <button class="drive-toolbar-btn drive-sort-btn" onclick="openSortSheet()" aria-label="Seřadit" title="Seřadit" aria-haspopup="dialog">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
           <span id="sort-label">Seřadit</span>
@@ -2837,7 +2841,7 @@ function renderDriveItems(files, skipSort) {
   const area = document.getElementById("content-area");
   if (files.length === 0) {
     lastDriveItems = [];
-    area.innerHTML = `<div class="empty-state"><p>${driveFilterType !== "all" ? "Žádné položky odpovídající filtru" : "Žádné položky"}</p></div>`;
+    area.innerHTML = `<div class="empty-state"><p>${driveFilterType === "uncoded" ? "Všechny soubory tady mají evidenční číslo" : driveFilterType !== "all" ? "Žádné položky odpovídající filtru" : "Žádné položky"}</p></div>`;
     return;
   }
 
@@ -2857,7 +2861,7 @@ function renderDriveItems(files, skipSort) {
       </div>
       <div class="list-item-name">
         ${getDriveFileIcon(f.mimeType, 18)}
-        <span class="list-item-name-text" onclick="event.stopPropagation();${f.isFolder ? `navigateToDriveFolder('${f.id}')` : `handleDriveNameClick('${f.id}', '${f.mimeType}', false)`}">${driveEsc(f.name)}</span>
+        <span class="list-item-name-text" onclick="event.stopPropagation();${f.isFolder ? `navigateToDriveFolder('${f.id}')` : `handleDriveNameClick('${f.id}', '${f.mimeType}', false)`}">${driveEsc(f.name)}</span>${f.hint ? `<span class="list-item-hint">${driveEsc(f.hint)}</span>` : ""}
       </div>
       <div class="list-item-code">${driveEsc(getEvidCode(f.id))}</div>
       <div class="list-item-date">${driveItemDate(f) ? new Date(driveItemDate(f)).toLocaleDateString("cs-CZ") : "—"}</div>
@@ -2997,7 +3001,7 @@ function renderDriveFolderContent(folderId) {
   thumbQueue = []; // nenačítej náhledy dlaždic, které už nejsou na obrazovce
   area.innerHTML = `<div class="empty-state"><div class="spinner" style="display:block;margin:0 auto"></div></div>`;
 
-  loadDriveFiles(folderId).then(driveFiles => {
+  (driveFilterType === "uncoded" ? uncodedUnder(folderId) : loadDriveFiles(folderId)).then(driveFiles => {
     // mezitím se mohlo přejít jinam; starší odpověď nepřepisuje novější
     if ((window.currentFolder || null) !== (folderId || null)) return;
     const filtered = filterDriveItems(driveFiles);
@@ -4456,53 +4460,27 @@ window.regenerovatWiki = async (projektId) => {
 
 // VYHLEDÁVÁNÍ
 window.handleSearch = (query) => {
-  const existing = document.getElementById("search-results-panel");
-  if (existing) existing.remove();
-  
-  if (!query || query.length < 2) return;
+  document.getElementById("search-results-panel")?.remove();
+  if (!query || query.trim().length < 2) return;
 
   const category = document.getElementById("search-category").value;
-
-  // Hledej v Drive souborech
-  const fileResults = Object.entries(window.driveFiles || {})
-    .filter(([id, f]) => {
-      if (getUserAccess(id) === "none") return false;
-      if (category !== "all" && getMimeTypeCategory(f.mimeType) !== category) return false;
-      return f.name?.toLowerCase().includes(query.toLowerCase());
-    })
-    .slice(0, 15)
-    .map(([id, f]) => {
-      const song = Object.values(window.repertoar || {}).find(s => {
-        const match = s.pdf?.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
-        return match && match[1] === id;
-      });
-      const parent = window.driveFolders?.[f.parentId]?.name || "";
-      return { id, name: f.name, mimeType: f.mimeType, parent, code: song?.code || "", isFolder: false };
-    });
-
-  // Hledej ve složkách
-  const folderResults = (category === "all" || category === "folder")
-    ? Object.entries(window.driveFolders || {})
-        .filter(([id, f]) => getUserAccess(id) !== "none" && f.name?.toLowerCase().includes(query.toLowerCase()))
-        .slice(0, 5)
-        .map(([id, f]) => ({ id, name: f.name, mimeType: "folder", parent: window.driveFolders?.[f.parentId]?.name || "", code: "", isFolder: true }))
-    : [];
-
-  const results = [...folderResults, ...fileResults];
+  // Hledá se v názvu, v názvu nadřazené složky a v evidenčním čísle, bez ohledu na diakritiku a velikost písmen;
+  // každé zadané slovo se musí najít (např. „zapisy 2024“ nebo „3ten 014“).
+  const results = DT.search({ query, files: window.driveFiles || {}, folders: window.driveFolders || {}, getAccess: getUserAccess, codeOf: getEvidCode, category, maxFiles: 30, maxFolders: 10 });
 
   const panel = document.createElement("div");
   panel.id = "search-results-panel";
   panel.className = "search-results";
 
   if (results.length === 0) {
-    panel.innerHTML = `<div class="search-empty">Nic nenalezeno pro „${query}"</div>`;
+    panel.innerHTML = `<div class="search-empty">Nic nenalezeno pro „${driveEsc(query)}"</div>`;
   } else {
     panel.innerHTML = results.map(r => `
-      <div class="search-result-item" onclick="handleSearchResultClick(${driveEsc(JSON.stringify(r.id))}, ${r.isFolder ? "true" : "false"}, ${driveEsc(JSON.stringify(r.name || ""))}, ${driveEsc(JSON.stringify(r.mimeType || ""))})">
+      <div class="search-result-item" tabindex="0" onclick="handleSearchResultClick(${driveEsc(JSON.stringify(r.id))}, ${r.isFolder ? "true" : "false"}, ${driveEsc(JSON.stringify(r.name || ""))}, ${driveEsc(JSON.stringify(r.mimeType || ""))})">
         ${getDriveFileIcon(r.mimeType, 16)}
-        <span class="search-result-name">${highlightMatch(r.name, query)}</span>
-        ${r.code ? `<span class="search-result-code">${r.code}</span>` : ""}
-        <span class="search-result-path">${r.parent}</span>
+        <span class="search-result-name">${DT.highlight(r.name, query)}</span>
+        ${r.code ? `<span class="search-result-code">${driveEsc(r.code)}</span>` : ""}
+        <span class="search-result-path">${driveEsc(r.parent)}</span>
       </div>
     `).join("");
   }
@@ -4514,12 +4492,11 @@ window.handleSearch = (query) => {
     document.addEventListener("click", closeSearch, { once: true });
   }, 0);
 };
-
-function highlightMatch(text, query) {
-  const idx = text.toLowerCase().indexOf(query.toLowerCase());
-  if (idx === -1) return text;
-  return text.slice(0, idx) + `<strong>${text.slice(idx, idx + query.length)}</strong>` + text.slice(idx + query.length);
-}
+// Enter otevře první nalezenou položku, Escape hledání zavře
+window.handleSearchKey = (e) => {
+  if (e.key === "Escape") closeSearch();
+  else if (e.key === "Enter") document.querySelector("#search-results-panel .search-result-item")?.click();
+};
 
 function closeSearch() {
   document.getElementById("search-results-panel")?.remove();
@@ -6079,7 +6056,41 @@ window.closeGdocsViewer = () => {
 // DRIVE ŘAZENÍ (filtrování typu už je ve vyhledávači nahoře)
 let driveSortBy = "name"; // "name" | "created" | "modified"
 let driveSortDir = "asc"; // "asc" | "desc"
-let driveFilterType = "all"; // zůstává „all“; filterDriveItems ho respektuje
+let driveFilterType = "all"; // all | folder | document | image | audio | video | uncoded
+
+// Filtr seznamu: typ souboru nebo „Bez evidenčního čísla“ (soubory bez čísla v aktuální složce i ve všech podsložkách, s cestou)
+const DRIVE_FILTERS = [["all", "Vše"], ["folder", "Složky"], ["document", "Dokumenty"], ["image", "Obrázky"], ["audio", "Audio"], ["video", "Video"], ["uncoded", "Bez evidenčního čísla"]];
+window.openFilterSheet = () => {
+  openBottomSheet("Filtr", DRIVE_FILTERS.map(([v, l]) => ({ label: l + (driveFilterType === v ? " ✓" : ""), action: `setDriveFilter('${v}');closeBottomSheet()`, icon: "" })));
+};
+window.setDriveFilter = (v) => {
+  driveFilterType = DRIVE_FILTERS.some((f) => f[0] === v) ? v : "all";
+  const btn = document.getElementById("drive-filter-btn"), label = document.getElementById("filter-label");
+  if (label) label.textContent = driveFilterType === "all" ? "Filtr" : DRIVE_FILTERS.find((f) => f[0] === driveFilterType)[1];
+  btn?.classList.toggle("active-filter", driveFilterType !== "all");
+  btn?.setAttribute("aria-pressed", String(driveFilterType !== "all"));
+  renderTab();
+};
+// soubory bez evidenčního čísla pod složkou (včetně podsložek), viditelné pro člena; hint = cesta od aktuální složky
+async function uncodedUnder(folderId) {
+  if (window.aclLoaded === false && window.aclReady) await window.aclReady;
+  const root = folderId || "0B23cZAlYDWOndmtIZU45WWJrbWM", folders = window.driveFolders || {};
+  const kids = {};
+  for (const [id, f] of Object.entries(folders)) (kids[f.parentId] ||= []).push(id);
+  const where = new Map([[root, ""]]), queue = [root];
+  while (queue.length && where.size < 5000) {
+    const cur = queue.shift();
+    for (const id of kids[cur] || []) {
+      if (getUserAccess(id) === "none" || where.has(id)) continue;
+      where.set(id, (where.get(cur) ? where.get(cur) + " / " : "") + folders[id].name);
+      queue.push(id);
+    }
+  }
+  const idx = evidIndex();
+  return Object.entries(window.driveFiles || {})
+    .filter(([id, f]) => where.has(f.parentId) && getUserAccess(id) !== "none" && !DT.hasCode(idx.get(id)))
+    .map(([id, f]) => ({ id, name: f.name, mimeType: f.mimeType, size: f.size, createdTime: f.createdTime, modifiedTime: f.modifiedTime, isFolder: false, driveFileId: f.driveFileId, hint: where.get(f.parentId) }));
+}
 
 const DRIVE_SORT_CHOICES = [
   { by: "name", dir: "asc", label: "Název A–Z" },
@@ -6150,6 +6161,7 @@ function sortDriveItems(items) {
 
 function filterDriveItems(items) {
   if (driveFilterType === "all") return items;
+  if (driveFilterType === "uncoded") return items.filter(f => !f.isFolder && !DT.hasCode(getEvidCode(f.id)));
   if (driveFilterType === "folder") return items.filter(f => f.isFolder);
   return items.filter(f => !f.isFolder && getMimeTypeCategory(f.mimeType) === driveFilterType);
 }

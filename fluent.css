@@ -645,6 +645,7 @@ html:root:root:root:root:root:root:root:root:root body#body {
     border-radius: 3px !important; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; box-sizing: border-box;
   }
   .st-seg, .pj-seg, .prog-seg, .doc-filters, .acct-switch, .zk-seg, .view-toggle, .ev-seg, .detail-tabs:not(:has(> .detail-tab)) { padding: 2px !important; gap: 2px !important; }
+  .view-toggle-btn { padding: 0 !important; }   /* přepínač Seznam / Dlaždice je jen ikona: s odsazením 14 px z řádku výš z ní zbývaly 4 px */
 }
 }
 

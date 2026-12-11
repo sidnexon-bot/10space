@@ -30,3 +30,9 @@
   .upl-all-label { flex: 1 1 100%; }
   .upl-all .upl-kat { flex: 1 1 0; }
 }
+
+@media (max-width: 768px) {
+  body .drive-toolbar .drive-filter-btn { order: -1; }
+  body .drive-toolbar .drive-filter-btn, body .drive-toolbar .drive-sort-btn { max-width: calc(50% - 36px); }
+  .drive-toolbar .drive-filter-btn #filter-label, .drive-toolbar .drive-sort-btn #sort-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

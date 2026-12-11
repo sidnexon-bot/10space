@@ -3,6 +3,13 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 3.26.0 (11. 12. 2026)
+Drive: hledání a filtr.
+- Hledání ignoruje diakritiku a velikost písmen („pisen“ najde „Píseň“) a hledá i podle evidenčního čísla („3TEN 014“, i bez mezery „3ten014“) a podle názvu nadřazené složky. Zadaná slova se musí najít všechna („zapisy 2024“). Ukáže až 30 souborů a 10 složek (dřív 15 a 5), nejlepší shoda nahoře; Enter otevře první výsledek, Escape hledání zavře. Nalezený text je zvýrazněn a bezpečně escapovaný (název souboru s HTML se dřív vložil do výsledků neošetřený).
+- Nové tlačítko Filtr v liště Drive: Složky, Dokumenty, Obrázky, Audio, Video. Dřív byl filtr typu v seznamu vypnutý.
+- Filtr „Bez evidenčního čísla“ ukáže soubory bez čísla v aktuální složce i ve všech podsložkách (s cestou za názvem). Číslo jde přiřadit rovnou z nabídky nebo hromadně a soubor z pohledu zmizí.
+- Oprava (počítač, Fluent): přepínač Seznam / Dlaždice ukazoval jen tečky, ikonám zbývaly 4 px kvůli odsazení z obecného pravidla.
+
 ## 3.25.0 (11. 12. 2026)
 Drive: nahrávání a evidenční čísla.
 - Nahrávání více souborů má jeden dialog pro celou dávku: u každého souboru kategorie (a skupina TEN/LAM u not), nahoře „Pro všechny“. Dřív se ptalo po jednom souboru a kategorie se pro záznam v repertoáru brala z posledního souboru dávky.
