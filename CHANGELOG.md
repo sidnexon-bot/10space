@@ -3,6 +3,20 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 3.25.0 (11. 12. 2026)
+Drive: nahrávání a evidenční čísla.
+- Nahrávání více souborů má jeden dialog pro celou dávku: u každého souboru kategorie (a skupina TEN/LAM u not), nahoře „Pro všechny“. Dřív se ptalo po jednom souboru a kategorie se pro záznam v repertoáru brala z posledního souboru dávky.
+- Evidenční číslo se přidělí až po úspěšném nahrání. Když nahrání selže, číslo se nespálí. Selže-li jen přidělení čísla, soubor zůstane nahraný a aplikace to řekne.
+- Oprava: soubor nahraný přes „Přeskočit“ už nezíská skladbu v repertoáru s kódem „—“ a zápis (kategorie 5 až 9) už nezakládá skladbu.
+- Číslo jde doplnit zpětně: „Přiřadit evidenční číslo“ je v nabídce souboru, v podrobnostech souboru a v liště hromadných akcí (tlačítko Číslo). Dřív to u souborů z Disku nešlo vůbec.
+- Návrh kategorie podle složky (Zápisy ze zkoušek a schůzek, Akce, Cedule, Spolek, Tabulky, Vánoce) a podle toho, co se ve složce zvolilo naposledy. Složka LAMEN předvolí skupinu LAM.
+- Duplicity: když ve složce už je soubor se stejným názvem, jde ho nahrát jako novou verzi (původní zůstane v historii), jako další soubor, nebo přeskočit. Soubor, který už má číslo, si ho při nové verzi ponechá.
+- Evidenční číslo se zapisuje i k souboru na Google Disku (vlastnost souboru), takže přežije přepočet stromu i přesun a jde z Disku obnovit. Soubor, který už má číslo, ho obyčejnému členovi nepřepíše; správce může číslo opravit. Server: setEvidCislo, onDriveWebhook, indexDrive, nová funkce backfillEvidProps (správce doplní čísla ke stávajícím souborům).
+- Rychlost: seznam už pro každý řádek neprochází celý repertoár (rejstřík čísel).
+- Bezpečnost: názvy souborů se v panelu nahrávání a v podrobnostech na telefonu escapují (název s HTML se dřív vložil do stránky).
+- Počítač (Fluent): šipka u výběrů s třídou field se opakovala přes celé pole a zasahovala do textu (okno sdílení, oprávnění). Opraveno.
+- Nové soubory: drive-tools.js (pomocné funkce, jdou testovat samostatně) a drive-batch.css.
+
 ## 3.24.4 (4. 12. 2026)
 - Drive na telefonu: po označení souborů měla lišta Stáhnout / Přesunout / Smazat kulatá tlačítka, přes která přetékaly a překrývaly se popisky. Tlačítka jsou teď jen s ikonou (popisek zůstává pro čtečku i jako nápověda).
 - Vzhled: bez emoji v pozdravu na Přehledu a u místa projektu (ikona špendlíku jako jinde v aplikaci).

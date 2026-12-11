@@ -20,6 +20,7 @@
   <script src="busy.js"></script>
   <script src="platform.js"></script>
   <script src="ui.js"></script>
+  <script src="drive-tools.js"></script>
   <script src="kody.js"></script>
   <script src="projekt-detail.js"></script>
   <script src="dokumenty-meta.js"></script>
@@ -1569,6 +1570,7 @@
   <link rel="stylesheet" href="kody.css">
   <link rel="stylesheet" href="projekt-detail.css">
   <link rel="stylesheet" href="dokumenty-meta.css">
+  <link rel="stylesheet" href="drive-batch.css">
   <link rel="stylesheet" href="motion.css">
   <link rel="stylesheet" href="settings.css">
   <link rel="stylesheet" href="fluent.css">
@@ -1739,6 +1741,10 @@
         <button class="multi-toolbar-btn" onclick="multiMove()" aria-label="Přesunout" title="Přesunout">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
           Přesunout
+        </button>
+        <button class="multi-toolbar-btn" onclick="multiAssignCode()" aria-label="Přiřadit číslo" title="Přiřadit evidenční číslo">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Číslo
         </button>
         <button class="multi-toolbar-btn danger" onclick="multiDelete()" aria-label="Smazat" title="Smazat">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
@@ -2565,16 +2571,7 @@ function renderTab() {
   }
 }
 
-function getEvidCode(fileId) {
-  const song = Object.values(window.repertoar || {}).find(s => {
-    if (!s.pdf) return false;
-    const match = s.pdf.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
-    return match && match[1] === fileId;
-  });
-  if (song?.code) return song.code;
-
-  return window.driveFiles?.[fileId]?.evidCislo || "";
-}
+function getEvidCode(fileId) { return evidIndex().get(fileId) || ""; }
   
 // NEDÁVNO OTEVŘENÉ SOUBORY
 // Ukládá se do /userActivity/{e-mail}/recent/{id souboru} = čas otevření (ms). Zapisuje jen přihlášený uživatel sám sobě.
@@ -3182,7 +3179,7 @@ const CTX_ITEMS = [
   { key: "rename", label: "Přejmenovat", when: (c) => c.write },
   { key: "move", label: "Přesunout", when: (c) => c.write },
   { key: "info", label: "Podrobnosti" },
-  { key: "assignEvid", label: "Přiřadit evidenční číslo", when: (c) => c.docs && c.isAdmin && c.noEvid && !c.isFolder },
+  { key: "assignEvid", label: "Přiřadit evidenční číslo", when: (c) => !c.isFolder && c.noEvid && ((c.drive && c.write) || (c.docs && c.isAdmin)) },
   { key: "manageAcl", label: "Oprávnění", when: (c) => c.isAdmin }, // nastavovat oprávnění smí jen ADMIN / Owner (jinak by funkce vrátila chybu)
   { sep: true },
   { key: "delete", label: "Smazat", danger: true, when: (c) => c.write }
@@ -3210,7 +3207,7 @@ window.openDriveContextMenu = (e, id, name, isFolder) => {
   contextItemId = id;
   name = name || window.driveFiles?.[id]?.name || window.driveFolders?.[id]?.name || "";
   e.stopPropagation();
-  const c = { drive: true, isFolder, mime: window.driveFiles?.[id]?.mimeType || "", isAdmin: isAclAdmin(), write: canWrite(id) };
+  const c = { drive: true, isFolder, mime: window.driveFiles?.[id]?.mimeType || "", isAdmin: isAclAdmin(), write: canWrite(id), noEvid: !isFolder && !DT.hasCode(getEvidCode(id)) };
 
   if (window.innerWidth <= 768) {
     openBottomSheet(name, ctxVisible(c).filter((it) => !it.sep).map((it) => ({
@@ -3461,7 +3458,11 @@ function renderDriveDetailContent(fileId, isFolder) {
         <div class="detail-label">Stav</div>
         <div class="detail-static">${song.status || "—"}</div>
       </div>
-      ` : ""}
+      ` : (!isFolder && driveFile ? `
+      <div class="detail-field">
+        <div class="detail-label">Evidenční číslo</div>
+        ${DT.hasCode(getEvidCode(fileId)) ? `<div class="detail-static" style="color:#EE220C;font-weight:600">${driveEsc(getEvidCode(fileId))}</div>` : (canWrite(fileId) ? `<button class="detail-cancel-btn" onclick="openCodeDialog(['${fileId}'])">Přiřadit číslo</button>` : `<div class="detail-static">—</div>`)}
+      </div>` : "")}
       <div class="detail-field">
         <div class="detail-label">Naposledy upraveno</div>
         <div class="detail-static">${modifiedTime}</div>
@@ -3850,6 +3851,7 @@ window.contextAction = async (action) => {
     return;
   }
   if (action === "delete" && isDriveItem) { await deleteDriveItem(contextItemId); return; } // stejná funkce pro počítač i telefon
+  if (action === "assignEvid" && isDriveItem) { window.openCodeDialog([contextItemId]); return; }
 
   if (action === "delete") {
   const isFolder = !!window.driveFolders?.[contextItemId];
@@ -3949,25 +3951,6 @@ window.contextAction = async (action) => {
   document.getElementById("share-pin-input").value = "";
   document.getElementById("share-modal").classList.add("active");
 
-  } else if (action === "assignEvid") {
-    evidPendingFiles = [{ name: doc?.nazev || "dokument" }];
-    evidCurrentIndex = 0;
-    evidResults = [];
-    evidKategorie = null;
-    evidSkupina = "TEN";
-    evidIsExisting = contextItemId;
-
-    document.querySelectorAll(".modal-option").forEach(el => el.classList.remove("selected"));
-    document.querySelectorAll('input[name="kategorie"]').forEach(el => el.checked = false);
-    document.getElementById("btn-TEN").classList.add("selected");
-    document.getElementById("btn-LAM").classList.remove("selected");
-    document.getElementById("btn-LAM").disabled = true;
-    document.getElementById("evid-preview").textContent = "—";
-    document.getElementById("evid-confirm-btn").disabled = true;
-    document.querySelector("#evid-modal .modal h2").textContent = `Přiřadit číslo: ${doc?.nazev}`;
-
-    document.getElementById("evid-modal").classList.add("active");
-  
   } else if (action === "manageAcl") {
     openAclModal(contextItemId);
     }
@@ -4094,7 +4077,7 @@ function initUploadProgress(files) {
     <div id="upload-item-${i}">
       <div class="upload-progress-item">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        <span class="upload-progress-name">${f.name}</span>
+        <span class="upload-progress-name">${driveEsc(f.name)}</span>
         <span class="upload-progress-status queue" id="upload-status-${i}">ve frontě</span>
       </div>
       <div class="upload-progress-bar-wrap hidden" id="upload-bar-wrap-${i}">
@@ -4134,135 +4117,156 @@ function setUploadItemError(i, interval, reason) {
   document.getElementById(`upload-status-${i}`).style.color = "#EE220C";
 }
 
-// EVIDENČNÍ ČÍSLA
-let evidKategorie = null;
-let evidSkupina = "TEN";
-let evidPendingFiles = [];
-let evidCurrentIndex = 0;
-let evidResults = [];
-let evidIsExisting = null;
+// UPLOAD A EVIDENČNÍ ČÍSLA
+// Jeden dialog pro celou dávku souborů: u každého souboru kategorie a skupina (nebo „Bez čísla“) a případně co s duplicitou.
+// Číslo se přidělí až po úspěšném nahrání, takže selhání nahrávání číslo nespálí. Stejné okno slouží i k doplnění čísel
+// k souborům, které je nemají (nahrané bez čísla nebo vložené přímo do Google Disku).
+const DT = window.tenDriveTools;
+const uplToast = (m) => (window.showToast || alert)(m);
+const UPL_LAST = "10space.evidLast";
+const uplLast = () => { try { return JSON.parse(localStorage.getItem(UPL_LAST) || "{}") || {}; } catch (e) { return {}; } };
+const uplRemember = (folderId, kat, sk) => { if (!folderId || !kat) return; try { const l = uplLast(); l[folderId] = { kat, sk }; localStorage.setItem(UPL_LAST, JSON.stringify(l)); } catch (e) { /* bez uložení */ } };
+let uplRows = [], uplMode = "upload";
 
-window.selectKategorie = (k) => {
-  evidKategorie = k;
-  document.querySelectorAll(".modal-option").forEach(el => el.classList.remove("selected"));
-  document.querySelector(`.modal-option input[value="${k}"]`)?.closest(".modal-option").classList.add("selected");
-  
-  // LAM jen pro noty (1-4, X)
-  const isNoty = ["1","2","3","4","X"].includes(k);
-  const btnLAM = document.getElementById("btn-LAM");
-  btnLAM.disabled = !isNoty;
-  if (!isNoty) {
-    evidSkupina = "TEN";
-    document.getElementById("btn-TEN").classList.add("selected");
-    document.getElementById("btn-LAM").classList.remove("selected");
+// rejstřík soubor → evidenční číslo (číslo skladby z repertoáru má přednost); přestaví se, když se změní repertoár nebo strom souborů
+let evidIdx = null, evidIdxRep = null, evidIdxN = -1, evidIdxFiles = null;
+function evidIndex() {
+  const rep = window.repertoar || {}, n = Object.keys(rep).length;
+  if (!evidIdx || evidIdxRep !== rep || evidIdxN !== n || evidIdxFiles !== window.driveFiles) {
+    evidIdx = DT.buildCodeIndex(rep, window.driveFiles || {}); evidIdxRep = rep; evidIdxN = n; evidIdxFiles = window.driveFiles;
   }
-  
-  updateEvidPreview();
-  document.getElementById("evid-confirm-btn").disabled = false;
-};
-
-window.selectSkupina = (s) => {
-  evidSkupina = s;
-  document.getElementById("btn-TEN").classList.toggle("selected", s === "TEN");
-  document.getElementById("btn-LAM").classList.toggle("selected", s === "LAM");
-  updateEvidPreview();
-};
-
-function updateEvidPreview() {
-  if (!evidKategorie) return;
-  const kod = evidKategorie + evidSkupina;
-  document.getElementById("evid-preview").textContent = `${kod} ???`;
+  return evidIdx;
 }
+const evidIndexReset = () => { evidIdx = null; };
 
-function openEvidModal(files) {
-  evidPendingFiles = files;
-  evidCurrentIndex = 0;
-  evidResults = [];
-  evidKategorie = null;
-  evidSkupina = "TEN";
-  
-  // Reset UI
-  document.querySelectorAll(".modal-option").forEach(el => el.classList.remove("selected"));
-  document.querySelectorAll('input[name="kategorie"]').forEach(el => el.checked = false);
-  document.getElementById("btn-TEN").classList.add("selected");
-  document.getElementById("btn-LAM").classList.remove("selected");
-  document.getElementById("btn-LAM").disabled = true;
-  document.getElementById("evid-preview").textContent = "—";
-  document.getElementById("evid-confirm-btn").disabled = true;
-
-  // Název souboru v titulku
-  document.querySelector("#evid-modal .modal h2").textContent = 
-    files.length > 1 
-      ? `Evidenční číslo (${evidCurrentIndex + 1}/${files.length}): ${files[0].name}`
-      : `Přiřadit evidenční číslo: ${files[0].name}`;
-  
-  document.getElementById("evid-modal").classList.add("active");
+function uplCanVersion(d, size) {
+  const f = window.driveFiles?.[d.id];
+  return !!f && !String(f.mimeType || "").startsWith("application/vnd.google-apps.") && size <= VER_MAX_BYTES && canWrite(d.id);
 }
+function uplMake(items, mode, folderId) {
+  uplMode = mode;
+  const last = uplLast();
+  uplRows = items.map((it) => {
+    const parent = it.folderId !== undefined ? it.folderId : folderId;
+    const sg = DT.suggest(parent, window.driveFolders || {}, last);
+    const row = { file: it.file || null, id: it.id || null, name: it.name, size: it.size || 0, kat: sg.kat, sk: sg.sk, why: sg.why, parent, dup: null, dupCode: "", dupAction: "copy", canVersion: false };
+    if (mode === "upload") {
+      const d = DT.findDuplicate(it.name, folderId, window.driveFiles);
+      if (d) { row.dup = d; row.dupCode = getEvidCode(d.id); row.canVersion = uplCanVersion(d, row.size); row.dupAction = row.canVersion ? "version" : "copy"; }
+    }
+    return row;
+  });
+}
+const uplSkipped = (r) => !!r.dup && r.dupAction === "skip";
+const uplOwnCode = (r) => !!r.dup && r.dupAction === "version" && DT.hasCode(r.dupCode);
+const uplKatOptions = (sel) => `<option value="">Bez čísla</option>` + DT.KATEGORIE.map(([k, t]) => `<option value="${k}"${sel === k ? " selected" : ""}>${k} — ${DT.esc(t)}</option>`).join("");
 
-window.confirmEvid = async () => {
-  if (!evidKategorie) return;
+function uplRender(focusSel) {
+  const list = document.getElementById("upl-list");
+  list.innerHTML = uplRows.map((r, i) => {
+    const skipped = uplSkipped(r), own = uplOwnCode(r), locked = skipped || own, note = DT.isNoteKat(r.kat);
+    const kod = r.kat ? r.kat + (note ? r.sk : "TEN") : "";
+    const meta = [r.size ? formatFileSize(r.size) : "", !locked && r.kat && r.why ? "navrženo " + r.why : ""].filter(Boolean).join(" · ");
+    const nm = DT.esc(r.name), dis = locked ? " disabled" : "";
+    return `<div class="upl-row${skipped ? " is-skipped" : ""}" data-i="${i}">
+      <div class="upl-name"><span class="upl-fn" title="${nm}">${nm}</span><span class="upl-meta">${DT.esc(meta)}</span></div>
+      <div class="upl-ctl">
+        <select class="field upl-kat" aria-label="Kategorie: ${nm}" onchange="uplSet(${i},'kat',this.value)"${dis}>${uplKatOptions(r.kat)}</select>
+        <select class="field upl-sk" aria-label="Skupina: ${nm}" onchange="uplSet(${i},'sk',this.value)"${note ? "" : " hidden"}${dis}><option value="TEN"${r.sk === "LAM" ? "" : " selected"}>TEN</option><option value="LAM"${r.sk === "LAM" ? " selected" : ""}>LAM</option></select>
+        <span class="upl-code">${kod && !locked ? kod + " ???" : ""}</span>
+      </div>
+      ${r.dup ? `<div class="upl-dup"><span>Soubor se stejným názvem už ve složce je.</span>
+        <select class="field" aria-label="Co s duplicitou: ${nm}" onchange="uplSet(${i},'dupAction',this.value)">
+          ${r.canVersion ? `<option value="version"${r.dupAction === "version" ? " selected" : ""}>Nahrát jako novou verzi</option>` : ""}
+          <option value="copy"${r.dupAction === "copy" ? " selected" : ""}>Nahrát jako další soubor</option>
+          <option value="skip"${r.dupAction === "skip" ? " selected" : ""}>Přeskočit</option>
+        </select></div>` : ""}
+      ${own ? `<div class="upl-note">Soubor už má evidenční číslo ${DT.esc(r.dupCode)}, zůstane mu.</div>` : ""}
+    </div>`;
+  }).join("");
+  const n = uplMode === "upload" ? uplRows.filter((r) => !uplSkipped(r)).length : uplRows.filter((r) => r.kat).length;
+  const btn = document.getElementById("upl-confirm");
+  btn.textContent = (uplMode === "upload" ? "Nahrát" : "Přiřadit") + (n ? ` (${n})` : "");
+  btn.disabled = n === 0;
+  if (focusSel) list.querySelector(focusSel)?.focus();
+}
+window.uplSet = (i, key, val) => {
+  const r = uplRows[i]; if (!r) return;
+  if (key === "kat") { r.kat = val; r.why = ""; if (!DT.isNoteKat(val)) r.sk = "TEN"; }
+  else if (key === "sk") r.sk = val === "LAM" ? "LAM" : "TEN";
+  else if (key === "dupAction") r.dupAction = ["version", "copy", "skip"].includes(val) ? val : "copy";
+  uplRender(`.upl-row[data-i="${i}"] ${key === "dupAction" ? ".upl-dup select" : ".upl-" + key}`);
+};
+window.uplApplyAll = () => {
+  const kat = document.getElementById("upl-all-kat").value, sk = document.getElementById("upl-all-sk").value;
+  uplRows.forEach((r) => { if (uplSkipped(r) || uplOwnCode(r)) return; r.kat = kat; r.why = ""; r.sk = DT.isNoteKat(kat) ? sk : "TEN"; });
+  uplRender();
+};
+function uplOpen() {
+  const n = uplRows.length, up = uplMode === "upload";
+  document.getElementById("upl-title").textContent = up ? (n === 1 ? "Nahrát soubor" : `Nahrát soubory (${n})`) : (n === 1 ? "Přiřadit evidenční číslo" : `Přiřadit evidenční čísla (${n})`);
+  document.getElementById("upl-hint").textContent = up
+    ? "Kategorie určuje evidenční číslo. „Bez čísla“ soubor jen nahraje, číslo jde doplnit později z nabídky souboru."
+    : "Kategorie určuje evidenční číslo. Soubory s volbou „Bez čísla“ se přeskočí.";
+  document.getElementById("upl-all").hidden = n < 2;
+  document.getElementById("upl-all-kat").innerHTML = uplKatOptions("");
+  document.getElementById("upl-modal").classList.add("active");
+  uplRender();
+}
+window.closeUplDialog = () => { document.getElementById("upl-modal").classList.remove("active"); uplRows = []; };
+window.confirmUplDialog = async () => {
+  const rows = uplRows.slice(), mode = uplMode;
+  window.closeUplDialog();
+  const act = mode === "upload" ? rows.filter((r) => !uplSkipped(r)) : rows.filter((r) => r.kat);
+  act.forEach((r) => { if (r.kat && !uplOwnCode(r)) uplRemember(r.parent, r.kat, r.sk); });
+  if (!act.length) return;
+  if (mode === "upload") await processFilesWithEvid(act); else await assignCodes(act);
+};
+// u souborů bez čísla: nabídka z menu souboru, z lišty hromadných akcí a z podrobností
+window.openCodeDialog = (ids) => {
+  const items = ids.map((id) => ({ id, f: window.driveFiles?.[id] })).filter((x) => x.f && canWrite(x.id) && !DT.hasCode(getEvidCode(x.id)));
+  if (!items.length) { uplToast("Vybrané soubory už mají evidenční číslo, nebo jsou jen pro čtení."); return; }
+  uplMake(items.map((x) => ({ id: x.id, name: x.f.name, size: Number(x.f.size) || 0, folderId: x.f.parentId })), "code", null);
+  uplOpen();
+};
+window.multiAssignCode = () => window.openCodeDialog(Array.from(selectedItems));
 
-  // Existující dokument — ulož přímo
-  if (evidIsExisting) {
-    const kod = evidKategorie + evidSkupina;
-    let evidCislo;
-    try { evidCislo = (await callFn(FUNCTIONS.reserveEvidCislo, { kod })).evidCislo; } // číslo přiděluje server atomicky
-    catch (e) { await window.tenDialog.alert("Číslo se nepodařilo přidělit: " + e.message); return; }
-    await set(ref(db, `/dokumenty/${evidIsExisting}/evidCislo`), evidCislo);
-    window.allDocs[evidIsExisting].evidCislo = evidCislo;
-    document.getElementById("evid-modal").classList.remove("active");
-    evidIsExisting = null;
-    renderTab();
+function setLocalCode(fileId, code) { if (window.driveFiles?.[fileId]) window.driveFiles[fileId].evidCislo = code; evidIndexReset(); }
+// Skladba v repertoáru: u not se k souboru založí (nebo doplní kód u existující skladby bez kódu)
+async function ensureSong(fileId, name, code) {
+  const rep = window.repertoar || {};
+  const hit = Object.entries(rep).find(([, s]) => s && (s.driveFileId === fileId || (String(s.pdf || "").match(/\/file\/d\/([\w-]+)/) || [])[1] === fileId));
+  if (hit) {
+    if (!DT.hasCode(hit[1].code)) { await update(ref(db, `/repertoar/${hit[0]}`), { code }); hit[1].code = code; evidIndexReset(); }
     return;
   }
-  
-  const kod = evidKategorie + evidSkupina;
-  
-  // Číslo přiděluje server atomicky (dřív se četlo a zapisovalo na klientu a při souběhu vznikala duplicitní čísla)
-  let evidCislo;
-  try { evidCislo = (await callFn(FUNCTIONS.reserveEvidCislo, { kod })).evidCislo; }
-  catch (e) { await window.tenDialog.alert("Číslo se nepodařilo přidělit: " + e.message); return; }
-  
-  evidResults.push({ file: evidPendingFiles[evidCurrentIndex], evidCislo });
-  evidCurrentIndex++;
-  
-  if (evidCurrentIndex < evidPendingFiles.length) {
-    // Další soubor
-    evidKategorie = null;
-    evidSkupina = "TEN";
-    document.querySelectorAll(".modal-option").forEach(el => el.classList.remove("selected"));
-    document.querySelectorAll('input[name="kategorie"]').forEach(el => el.checked = false);
-    document.getElementById("btn-TEN").classList.add("selected");
-    document.getElementById("btn-LAM").classList.remove("selected");
-    document.getElementById("btn-LAM").disabled = true;
-    document.getElementById("evid-preview").textContent = "—";
-    document.getElementById("evid-confirm-btn").disabled = true;
-    document.querySelector("#evid-modal .modal h2").textContent = 
-      `Evidenční číslo (${evidCurrentIndex + 1}/${evidPendingFiles.length}): ${evidPendingFiles[evidCurrentIndex].name}`;
-  } else {
-    // Všechny soubory mají čísla, spusť upload
-    document.getElementById("evid-modal").classList.remove("active");
-    await processFilesWithEvid(evidResults);
-  }
-};
-
-window.skipEvid = () => {
-  evidResults.push({ file: evidPendingFiles[evidCurrentIndex], evidCislo: "—" });
-  evidCurrentIndex++;
-  
-  if (evidCurrentIndex < evidPendingFiles.length) {
-    document.querySelector("#evid-modal .modal h2").textContent = 
-      `Evidenční číslo (${evidCurrentIndex + 1}/${evidPendingFiles.length}): ${evidPendingFiles[evidCurrentIndex].name}`;
-    evidKategorie = null;
-    document.querySelectorAll(".modal-option").forEach(el => el.classList.remove("selected"));
-    document.querySelectorAll('input[name="kategorie"]').forEach(el => el.checked = false);
-    document.getElementById("evid-preview").textContent = "—";
-    document.getElementById("evid-confirm-btn").disabled = true;
-  } else {
-    document.getElementById("evid-modal").classList.remove("active");
-    processFilesWithEvid(evidResults);
-  }
-};
+  const songId = "r" + crypto.randomUUID().split("-")[0];
+  const songData = {
+    id: songId, name: String(name).replace(/\.[^/.]+$/, ""), author: "---", arranged_by: "---", text_by: "---", status: "Aktivní", code,
+    driveFileId: fileId, pdf: `https://drive.google.com/file/d/${fileId}/view?usp=sharing`
+  };
+  await set(ref(db, `/repertoar/${songId}`), songData);
+  (window.repertoar ||= {})[songId] = songData;
+  evidIndexReset();
+}
+// Číslo přidělí server atomicky; až když je soubor na Disku. Vrací přidělené číslo.
+async function assignOneCode(fileId, kat, sk, name) {
+  const note = DT.isNoteKat(kat);
+  const { evidCislo } = await callFn(FUNCTIONS.reserveEvidCislo, { kod: kat + (note ? sk : "TEN") });
+  await callFn(FUNCTIONS.setEvidCislo, { fileId, evidCislo });
+  setLocalCode(fileId, evidCislo);
+  if (note) await ensureSong(fileId, name, evidCislo).catch((e) => console.warn("skladba v repertoáru:", e.message));
+  return evidCislo;
+}
+async function assignCodes(rows) {
+  showSpinner("Přiděluji čísla…");
+  let ok = 0; const bad = [];
+  try { for (const r of rows) { try { await assignOneCode(r.id, r.kat, r.sk, r.name); ok++; } catch (e) { bad.push(`${r.name}: ${e.message}`); } } }
+  finally { hideSpinner(); }
+  selectedItems.clear(); updateMultiToolbar(); renderTab();
+  if (bad.length) await window.tenDialog.alert(`Čísla přidělena: ${ok}. Nepovedlo se ${bad.length}:\n\n${bad.slice(0, 6).join("\n")}${bad.length > 6 ? `\n… a ${bad.length - 6} dalších` : ""}`, { title: "Evidenční čísla" });
+  else uplToast(ok === 1 ? "Číslo přiděleno." : `Čísla přidělena: ${ok}.`);
+}
 
 // PROJEKTY
 let archivOtevren = false;
@@ -5920,7 +5924,7 @@ function renderMobileDetailContent(fileId, isFolder) {
     content.innerHTML = `
       <div class="detail-field">
         <div class="detail-label">Název</div>
-        <div class="detail-value">${nazev}</div>
+        <div class="detail-value">${driveEsc(nazev)}</div>
       </div>
       ${song ? `
       <div class="detail-field">
@@ -5943,7 +5947,11 @@ function renderMobileDetailContent(fileId, isFolder) {
         <div class="detail-label">Stav</div>
         <div class="detail-static">${song.status || "—"}</div>
       </div>
-      ` : ""}
+      ` : (!isFolder && window.driveFiles?.[fileId] ? `
+      <div class="detail-field">
+        <div class="detail-label">Evidenční číslo</div>
+        ${DT.hasCode(getEvidCode(fileId)) ? `<div class="detail-static" style="color:#EE220C;font-weight:600">${driveEsc(getEvidCode(fileId))}</div>` : (canWrite(fileId) ? `<button class="detail-cancel-btn" onclick="openCodeDialog(['${fileId}'])">Přiřadit číslo</button>` : `<div class="detail-static">—</div>`)}
+      </div>` : "")}
       <div class="detail-field">
         <div class="detail-label">Naposledy upraveno</div>
         <div class="detail-static">${modifiedTime}</div>
@@ -5954,7 +5962,7 @@ function renderMobileDetailContent(fileId, isFolder) {
       </div>
       <div class="detail-field">
         <div class="detail-label">Umístění</div>
-        <div class="detail-static">${parentName}</div>
+        <div class="detail-static">${driveEsc(parentName)}</div>
       </div>
     `;
     window.tenDokMeta?.mount(fileId, content);
@@ -6489,76 +6497,71 @@ async function processFiles(files) {
   if (tooBig.length) {
     await window.tenDialog.alert(`${tooBig.length === 1 ? "Tento soubor je" : "Tyto soubory jsou"} příliš velké (nejvýš 2 GB). Nahrajte ${tooBig.length === 1 ? "ho" : "je"} přímo na Google Disk:\n\n${tooBig.slice(0, 6).map((f) => `${f.name} (${(f.size / 1048576).toFixed(0)} MB)`).join("\n")}${tooBig.length > 6 ? `\n… a ${tooBig.length - 6} dalších` : ""}`, { title: "Nahrávání" });
     files = files.filter((f) => f.size <= MAX_UPLOAD_BYTES);
-    if (!files.length) return;
   }
-  // Otevři dialog pro evidenční čísla
-  openEvidModal(Array.from(files));
+  if (!files.length) return;
+  // jeden dialog pro celou dávku: kategorie u každého souboru, duplicity
+  uplMake(files.map((f) => ({ file: f, name: f.name, size: f.size })), "upload", window.currentFolder);
+  uplOpen();
 }
 
-const KATEGORIE_NOTY = ["1", "2", "3", "4", "X"];
+const readBase64 = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result.split(",")[1]);
+  reader.onerror = reject;
+  reader.readAsDataURL(file);
+});
 
-async function processFilesWithEvid(fileResults) {
-  initUploadProgress(fileResults.map(r => r.file));
+// nový soubor ve složce: větší po částech přímo na Disk, menší jedním požadavkem
+async function uploadNewFile(file, i, interval) {
+  if (file.size > RESUMABLE_FROM) {
+    // velký soubor: po částech přímo na Disk, průběh podle skutečně odeslaných dat
+    const session = await callFn(FUNCTIONS.startResumableUpload, { fileName: file.name, mimeType: file.type, size: file.size, slozkaId: window.currentFolder });
+    clearInterval(interval);
+    const bar = document.getElementById(`upload-bar-${i}`), st = document.getElementById(`upload-status-${i}`);
+    const { resumableUpload } = await import("./resumable-upload.js");
+    const res = await resumableUpload({ file, session, onProgress: (p) => { bar.style.width = Math.round(p * 100) + "%"; st.textContent = `nahrávání ${Math.round(p * 100)} %`; } });
+    if (!res.id) throw new Error("Disk nevrátil soubor");
+    return await callFn(FUNCTIONS.finishResumableUpload, { driveFileId: res.id, slozkaId: window.currentFolder });
+  }
+  const base64Data = await readBase64(file);
+  const token = await auth.currentUser.getIdToken();
+  const response = await fetch(FUNCTIONS.uploadFile, {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ fileName: file.name, mimeType: file.type, base64Data, slozkaId: window.currentFolder })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!data.driveFileId) throw new Error(data.error || (response.status === 413 ? "soubor je příliš velký" : `server vrátil ${response.status}`));
+  return data;
+}
+// soubor se stejným názvem: nová verze (původní zůstává v historii verzí)
+async function uploadNewVersion(fileId, file) {
+  await callFn(FUNCTIONS.uploadFileVersion, { fileId, base64Data: await readBase64(file) });
+  const f = window.driveFiles?.[fileId];
+  if (f) { f.size = String(file.size); f.modifiedTime = new Date().toISOString(); }
+}
 
-  for (let i = 0; i < fileResults.length; i++) {
-    const { file, evidCislo } = fileResults[i];
-    const interval = setUploadItemActive(i);
+async function processFilesWithEvid(rows) {
+  initUploadProgress(rows.map((r) => ({ name: r.name })));
+  const noNumber = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i], interval = setUploadItemActive(i);
     try {
-      let data;
-      if (file.size > RESUMABLE_FROM) {
-        // velký soubor: po částech přímo na Disk, průběh podle skutečně odeslaných dat
-        const session = await callFn(FUNCTIONS.startResumableUpload, { fileName: file.name, mimeType: file.type, size: file.size, slozkaId: window.currentFolder });
-        clearInterval(interval);
-        const bar = document.getElementById(`upload-bar-${i}`), st = document.getElementById(`upload-status-${i}`);
-        const { resumableUpload } = await import("./resumable-upload.js");
-        const res = await resumableUpload({ file, session, onProgress: (p) => { bar.style.width = Math.round(p * 100) + "%"; st.textContent = `nahrávání ${Math.round(p * 100)} %`; } });
-        if (!res.id) throw new Error("Disk nevrátil soubor");
-        data = await callFn(FUNCTIONS.finishResumableUpload, { driveFileId: res.id, slozkaId: window.currentFolder });
-      } else {
-        const base64Data = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result.split(",")[1]);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-        const token = await auth.currentUser.getIdToken();
-        const response = await fetch(FUNCTIONS.uploadFile, {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ fileName: file.name, mimeType: file.type, base64Data, slozkaId: window.currentFolder })
-        });
-        data = await response.json().catch(() => ({}));
-        if (!data.driveFileId) throw new Error(data.error || (response.status === 413 ? "soubor je příliš velký" : `server vrátil ${response.status}`));
-      }
+      let fileId;
+      if (r.dup && r.dupAction === "version") { await uploadNewVersion(r.dup.id, r.file); fileId = r.dup.id; }
+      else fileId = (await uploadNewFile(r.file, i, interval)).driveFileId;
 
-      // Zapiš evidenční číslo přímo k souboru v driveCache
-      if (evidCislo) {
-        await callFn(FUNCTIONS.setEvidCislo, { fileId: data.driveFileId, evidCislo }).catch((e) => console.warn("evidCislo:", e.message));
-        if (window.driveFiles?.[data.driveFileId]) {
-          window.driveFiles[data.driveFileId].evidCislo = evidCislo;
-        }
+      // Číslo se přiděluje až teď: nahrání, které selhalo, žádné číslo nespálí. Selže-li jen číslo, soubor zůstane bez něj.
+      let code = "";
+      if (r.kat && !uplOwnCode(r)) {
+        try { code = await assignOneCode(fileId, r.kat, r.sk, r.name); }
+        catch (e) { noNumber.push(`${r.name}: ${e.message}`); console.warn("evidCislo:", e.message); }
       }
-
-      // Pokud jde o noty, rovnou založ záznam v repertoáru
-      if (evidCislo && KATEGORIE_NOTY.includes(evidKategorie)) {
-        const songId = "r" + crypto.randomUUID().split("-")[0];
-        const songData = {
-          id: songId,
-          name: file.name.replace(/\.[^/.]+$/, ""),
-          author: "---",
-          arranged_by: "---",
-          text_by: "---",
-          status: "Aktivní",
-          code: evidCislo,
-          driveFileId: data.driveFileId,
-          pdf: `https://drive.google.com/file/d/${data.driveFileId}/view?usp=sharing`
-        };
-        await set(ref(db, `/repertoar/${songId}`), songData);
-        window.repertoar[songId] = songData;
-      }
-
       setUploadItemDone(i, interval);
-    } catch(err) {
+      const st = document.getElementById(`upload-status-${i}`);
+      if (code) st.textContent = `nahráno · ${code}`;
+      else if (r.kat && !uplOwnCode(r)) st.textContent = "nahráno, bez čísla";
+    } catch (err) {
       setUploadItemError(i, interval, String(err.message || "nahrání se nepodařilo").slice(0, 60));
       console.error(`Chyba: ${err.message}`);
     }
@@ -6566,6 +6569,7 @@ async function processFilesWithEvid(fileResults) {
 
   document.getElementById("upload-zone").classList.add("hidden");
   renderTab();
+  if (noNumber.length) await window.tenDialog.alert(`Soubory se nahrály, ale číslo se nepřidělilo:\n\n${noNumber.slice(0, 6).join("\n")}\n\nČíslo jde doplnit z nabídky souboru („Přiřadit evidenční číslo“).`, { title: "Evidenční čísla" });
 }
   
 </script>
@@ -6584,68 +6588,21 @@ async function processFilesWithEvid(fileResults) {
   <div class="upload-progress-list" id="upload-progress-list"></div>
 </div>
 
-<!-- EVIDENČNÍ ČÍSLO DIALOG -->
-<div class="modal-overlay" id="evid-modal">
-  <div class="modal">
-    <h2>Přiřadit evidenční číslo</h2>
-    
-    <div class="modal-section-title">Kategorie</div>
-    <div class="modal-options">
-      <label class="modal-option" onclick="selectKategorie('1')">
-        <input type="radio" name="kategorie" value="1">
-        <span><strong>1</strong> — Noty: Lidové, folk, tradicionály</span>
-      </label>
-      <label class="modal-option" onclick="selectKategorie('2')">
-        <input type="radio" name="kategorie" value="2">
-        <span><strong>2</strong> — Noty: Pop, jazz, swing, filmová hudba</span>
-      </label>
-      <label class="modal-option" onclick="selectKategorie('3')">
-        <input type="radio" name="kategorie" value="3">
-        <span><strong>3</strong> — Noty: Klasika, duchovní, liturgie</span>
-      </label>
-      <label class="modal-option" onclick="selectKategorie('4')">
-        <input type="radio" name="kategorie" value="4">
-        <span><strong>4</strong> — Noty: Adventní, vánoční</span>
-      </label>
-      <label class="modal-option" onclick="selectKategorie('X')">
-        <input type="radio" name="kategorie" value="X">
-        <span><strong>X</strong> — Noty: Nespecifikovaný žánr</span>
-      </label>
-      <label class="modal-option" onclick="selectKategorie('5')">
-        <input type="radio" name="kategorie" value="5">
-        <span><strong>5</strong> — Zápisy ze zkoušek a schůzí</span>
-      </label>
-      <label class="modal-option" onclick="selectKategorie('6')">
-        <input type="radio" name="kategorie" value="6">
-        <span><strong>6</strong> — Akce, plánování, šablony, anotace</span>
-      </label>
-      <label class="modal-option" onclick="selectKategorie('7')">
-        <input type="radio" name="kategorie" value="7">
-        <span><strong>7</strong> — Cedule a nápisy</span>
-      </label>
-      <label class="modal-option" onclick="selectKategorie('8')">
-        <input type="radio" name="kategorie" value="8">
-        <span><strong>8</strong> — Písemnosti spolku</span>
-      </label>
-      <label class="modal-option" onclick="selectKategorie('9')">
-        <input type="radio" name="kategorie" value="9">
-        <span><strong>9</strong> — Tabulky</span>
-      </label>
+<!-- NAHRÁVÁNÍ A EVIDENČNÍ ČÍSLA: jeden dialog pro celou dávku -->
+<div class="modal-overlay" id="upl-modal">
+  <div class="modal upl-modal" role="dialog" aria-modal="true" aria-labelledby="upl-title">
+    <h2 id="upl-title">Nahrát soubory</h2>
+    <p class="upl-hint" id="upl-hint"></p>
+    <div class="upl-all" id="upl-all" hidden>
+      <span class="upl-all-label">Pro všechny</span>
+      <select class="field upl-kat" id="upl-all-kat" aria-label="Kategorie pro všechny soubory"></select>
+      <select class="field upl-sk" id="upl-all-sk" aria-label="Skupina pro všechny soubory"><option value="TEN">TEN</option><option value="LAM">LAM</option></select>
+      <button type="button" class="modal-btn" onclick="uplApplyAll()">Použít</button>
     </div>
-
-    <div class="modal-section-title">Skupina</div>
-    <div class="modal-skupina">
-      <button class="modal-skupina-btn selected" id="btn-TEN" onclick="selectSkupina('TEN')">TEN (10men)</button>
-      <button class="modal-skupina-btn" id="btn-LAM" onclick="selectSkupina('LAM')" disabled>LAM (Lamen)</button>
-    </div>
-
-    <div class="modal-preview">
-      Evidenční číslo: <span id="evid-preview">—</span>
-    </div>
-
+    <div class="upl-list" id="upl-list"></div>
     <div class="modal-footer">
-      <button class="modal-btn modal-btn-secondary" onclick="skipEvid()">Přeskočit</button>
-      <button class="modal-btn modal-btn-primary" onclick="confirmEvid()" id="evid-confirm-btn" disabled>Přiřadit</button>
+      <button type="button" class="modal-btn modal-btn-secondary" onclick="closeUplDialog()">Zrušit</button>
+      <button type="button" class="modal-btn modal-btn-primary" id="upl-confirm" onclick="confirmUplDialog()">Nahrát</button>
     </div>
   </div>
 </div>
