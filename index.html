@@ -1872,6 +1872,7 @@ const FUNCTIONS = {
   uploadFileVersion: "https://uploadfileversion-etp6s2ynnq-uc.a.run.app",
   restoreFileRevision: "https://restorefilerevision-etp6s2ynnq-uc.a.run.app",
   migrateAnnotationsToRevisions: "https://migrateannotationstorevisions-etp6s2ynnq-uc.a.run.app",
+  backfillEvidProps: "https://us-central1-base-39f52.cloudfunctions.net/backfillEvidProps",
   renameFile: "https://renamefile-etp6s2ynnq-uc.a.run.app",
   createShareToken: "https://createsharetoken-etp6s2ynnq-uc.a.run.app",
   regenerateSharePin: "https://regeneratesharepin-etp6s2ynnq-uc.a.run.app",
@@ -3926,10 +3927,7 @@ window.contextAction = async (action) => {
 
   else if (action === "download") {
   const isFolder = !!window.driveFolders?.[contextItemId];
-  if (isFolder) {
-    alert("Stahování celých složek zatím není podporováno.");
-    return;
-  }
+  if (isFolder) { await window.downloadZip([contextItemId]); return; }
   try {
     const token = await auth.currentUser.getIdToken();
     const response = await fetch(FUNCTIONS.getFileStream + `?driveFileId=${contextItemId}`, {
@@ -3966,23 +3964,71 @@ window.openVersionMenu = (e, docId, version) => {
 };
 
 // MULTI SELECT ACTIONS
-// Hromadné stažení: soubory se stahují jeden po druhém (složky se přeskočí, Google dokumenty se převedou na Office)
-window.multiDownload = async () => {
-  const ids = Array.from(selectedItems);
-  const files = ids.map((id) => ({ id, f: window.driveFiles?.[id] })).filter((x) => x.f);
-  const skipped = ids.length - files.length;
-  if (!files.length) { (window.showToast || alert)("Vybrané položky jsou složky, ty se nestahují. Vyberte soubory."); return; }
-  if (files.length > 1 && !(await window.tenDialog.confirm(`Stáhnout ${files.length} souborů jeden po druhém?${skipped ? ` (${skipped} složek se přeskočí.)` : ""} Prohlížeč se může zeptat na povolení více stažení.`, { ok: "Stáhnout" }))) return;
-  const done = [], failed = [];
-  for (const { id, f } of files) {
-    try {
-      if (!window.tenViewers?.download) throw new Error("stahování není k dispozici");
-      await window.tenViewers.download(id, f.name);
-      done.push(id);
-    } catch (e) { failed.push(f.name); }
-    await new Promise((r) => setTimeout(r, 600)); // mezera, ať prohlížeč nehlásí nedovolená vícenásobná stažení
+// STAŽENÍ JAKO ZIP (více souborů, celé složky): soubory se stáhnou po jednom z Disku (stejná práva jako při otevření) a v prohlížeči se složí do archivu.
+const ZIP_MAX_BYTES = 400 * 1024 * 1024, ZIP_MAX_FILES = 2000, ZIP_CONFIRM_BYTES = 50 * 1024 * 1024, ZIP_CONFIRM_FILES = 100;
+const JSZIP_URL = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", JSZIP_SRI = "sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG";
+let jszipP = null;
+function loadJsZip() {
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  return jszipP ||= new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = JSZIP_URL; s.integrity = JSZIP_SRI; s.crossOrigin = "anonymous";
+    s.onload = () => (window.JSZip ? resolve(window.JSZip) : reject(new Error("knihovna se nenačetla")));
+    s.onerror = () => { jszipP = null; reject(new Error("Knihovnu pro archiv ZIP se nepodařilo načíst. Jste online?")); };
+    document.head.appendChild(s);
+  });
+}
+function saveBlobAs(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+window.downloadZip = async (ids) => {
+  const { entries, skipped } = DT.collectFiles(ids, window.driveFolders || {}, window.driveFiles || {}, ZIP_MAX_FILES + 1);
+  if (!entries.length) { uplToast(skipped.length ? "Tyto soubory se stáhnout nedají (nejsou to dokumenty)." : "Není co stáhnout, složka je prázdná."); return; }
+  const total = entries.reduce((a, e) => a + e.size, 0), mb = (b) => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB";
+  if (entries.length > ZIP_MAX_FILES || total > ZIP_MAX_BYTES) {
+    await window.tenDialog.alert(`Do jednoho archivu se vejde nejvýš ${ZIP_MAX_FILES} souborů a ${mb(ZIP_MAX_BYTES)}. Vybráno je ${entries.length > ZIP_MAX_FILES ? "víc než " + ZIP_MAX_FILES : entries.length} souborů (${mb(total)}). Stahujte po částech.`, { title: "Stáhnout jako ZIP" });
+    return;
   }
-  (window.showToast || alert)(`Staženo: ${done.length}${failed.length ? `, nepovedlo se: ${failed.length}` : ""}${skipped ? `, složky přeskočeny: ${skipped}` : ""}.`);
+  if ((total > ZIP_CONFIRM_BYTES || entries.length > ZIP_CONFIRM_FILES) && !(await window.tenDialog.confirm(`Stáhnout ${entries.length} souborů (${mb(total)}) jako jeden archiv ZIP?`, { ok: "Stáhnout" }))) return;
+  showSpinner("Připravuji archiv…");
+  try {
+    const JSZip = await loadJsZip(), zip = new JSZip(), failed = [];
+    let next = 0, done = 0;
+    await Promise.all(Array.from({ length: Math.min(3, entries.length) }, async () => {
+      while (next < entries.length) {
+        const e = entries[next++];
+        try {
+          const token = await auth.currentUser.getIdToken();
+          const res = await fetch(`${FUNCTIONS.getFileStream}?driveFileId=${encodeURIComponent(e.id)}`, { headers: { Authorization: `Bearer ${token}` } });
+          if (!res.ok) throw new Error(res.status === 403 ? "přístup odepřen" : `server vrátil ${res.status}`);
+          zip.file(e.path, await res.blob(), { binary: true });
+        } catch (err) { failed.push(`${e.path}: ${err.message}`); }
+        showSpinner(`Balím soubory… ${++done} z ${entries.length}`);
+      }
+    }));
+    if (failed.length === entries.length) throw new Error("Žádný soubor se nepodařilo stáhnout.");
+    if (failed.length) zip.file("_NEPODAŘILO SE.txt", "Tyto soubory se do archivu nepodařilo přidat:\r\n\r\n" + failed.join("\r\n") + "\r\n");
+    showSpinner("Sestavuji archiv…");
+    const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 1 } });
+    saveBlobAs(blob, DT.zipFileName(ids, window.driveFolders || {}, window.driveFiles || {}));
+    const ok = entries.length - failed.length;
+    uplToast(`Archiv ZIP: ${ok} ${ok === 1 ? "soubor" : ok < 5 ? "soubory" : "souborů"}${failed.length ? `, nepovedlo se ${failed.length} (jsou vypsané v archivu)` : ""}${skipped.length ? `, vynecháno ${skipped.length} (formuláře a podobně)` : ""}.`);
+  } catch (err) {
+    await window.tenDialog.alert(err.message, { title: "Stáhnout jako ZIP" });
+  } finally { hideSpinner(); }
+};
+// Stažení vybraných položek: jeden soubor přímo, jinak (více souborů nebo složka) jako ZIP
+window.multiDownload = async () => {
+  const ids = Array.from(selectedItems).filter((id) => window.driveFiles?.[id] || window.driveFolders?.[id]);
+  if (!ids.length) return;
+  if (ids.length === 1 && window.driveFiles?.[ids[0]]) {
+    if (!window.tenViewers?.download) { uplToast("Stahování není k dispozici."); return; }
+    await window.tenViewers.download(ids[0], window.driveFiles[ids[0]].name);
+    return;
+  }
+  await window.downloadZip(ids);
 };
 
 // Hromadné smazání: položky jdou do koše na Disku (jde je tam obnovit), nejvýš 4 požadavky najednou, souhrn na konci.

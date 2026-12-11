@@ -3,6 +3,14 @@
 Verze se označují MAJOR.MINOR.PATCH. Číslo je v `version.js`, vydání se označí tagem `vX.Y.Z`.
 Postup vydání: zvýšit číslo a datum ve `version.js`, doplnit tento soubor, nasadit, `git tag -a vX.Y.Z -m "…"` a `git push --tags`.
 
+## 3.27.0 (11. 12. 2026)
+Drive: stažení jako ZIP a čísla na Disku.
+- Stažení více souborů najednou (tlačítko Stáhnout v liště hromadných akcí) jde teď do jednoho archivu ZIP místo série samostatných stažení. Jeden vybraný soubor se stáhne přímo jako dřív.
+- Celé složky jdou stáhnout: „Stáhnout“ v nabídce složky (dřív hláška, že to nejde). Archiv zachová podsložky, shodné názvy se nepřepíšou („Gama (2).pdf“), Google dokumenty, tabulky a prezentace se převedou na Office a formuláře se vynechají.
+- Limity: nejvýš 2000 souborů a 400 MB v jednom archivu (nad tím aplikace poradí stahovat po částech), od 50 MB nebo 100 souborů se nejdřív zeptá. Soubor, který se nepodaří stáhnout, nezruší celý archiv: je vypsaný v souboru „_NEPODAŘILO SE.txt“ uvnitř a aplikace to řekne.
+- Knihovna JSZip 3.10.1 se načítá z cdnjs až při prvním stažení do ZIP (s kontrolou integrity).
+- Nastavení → Správa (jen správce): „Zapsat evidenční čísla na Disk“ doplní číslo, i číslo skladby z repertoáru, ke stávajícím souborům na Google Disku (po dávkách, opakované spuštění doplní jen zbytek).
+
 ## 3.26.0 (11. 12. 2026)
 Drive: hledání a filtr.
 - Hledání ignoruje diakritiku a velikost písmen („pisen“ najde „Píseň“) a hledá i podle evidenčního čísla („3TEN 014“, i bez mezery „3ten014“) a podle názvu nadřazené složky. Zadaná slova se musí najít všechna („zapisy 2024“). Ukáže až 30 souborů a 10 složek (dřív 15 a 5), nejlepší shoda nahoře; Enter otevře první výsledek, Escape hledání zavře. Nalezený text je zvýrazněn a bezpečně escapovaný (název souboru s HTML se dřív vložil do výsledků neošetřený).

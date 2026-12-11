@@ -101,7 +101,7 @@
     var V = globalThis.TEN_VERSION || {}, date = V.date ? V.date.split("-").reverse().map(Number).join(". ") : "";
     return '<div class="dashboard-card st-grp st-prof"><span class="st-av" aria-hidden="true">' + esc(ini) + photo + '</span><span class="st-nl"><b>' + esc(u.name || u.email || "Můj profil") + "</b>" + (u.role ? '<span class="st-nsub" style="display:block">' + esc(u.role) + "</span>" : "") + "</span></div>" +
       '<h2 class="st-sec">Přizpůsobit</h2><div class="dashboard-card st-grp">' + navRow("vzhled", "sun", "#5856d6", "Vzhled", nTheme) + navRow("prehled", "grid", "#007aff", "Přehled", vis.length + " " + cz(vis.length, "karta", "karty", "karet")) + "</div>" +
-      (isAdminUser() ? '<h2 class="st-sec">Správa</h2><div class="dashboard-card st-grp">' + navRow("sprava", "tool", "#ff9500", "Správa", "Převod poznámek") + "</div>" : "") +
+      (isAdminUser() ? '<h2 class="st-sec">Správa</h2><div class="dashboard-card st-grp">' + navRow("sprava", "tool", "#ff9500", "Správa", "Převod poznámek, čísla na Disku") + "</div>" : "") +
       '<h2 class="st-sec">O aplikaci</h2><div class="dashboard-card st-grp"><div class="st-nav st-static"><span class="st-nic" style="background:#EE220C" aria-hidden="true">' + ICON.dl + '</span><span class="st-nl">10space ' + esc(V.version || "") + '<span class="st-nsub" style="display:block">Vydáno ' + esc(date) + '</span></span><button type="button" class="drive-toolbar-btn" data-check-update="1"><span id="st-upd-label">Zkontrolovat</span></button></div></div>';
   }
   function viewHtml(v) {
@@ -111,7 +111,9 @@
     }
     if (v === "sprava") {
       return '<div class="dashboard-card st-card"><div class="st-row st-row-seg"><div class="st-t"><div class="st-name">Převést poznámky na verze souborů</div><div class="st-desc">Jednorázově přiřadí dosavadní poznámky k aktuální verzi každého souboru. Původní data se nemažou a opakované spuštění nic nezdvojí.</div></div>' +
-        '<div class="st-acts"><button type="button" class="drive-toolbar-btn" data-migrate-ann="1"><span id="st-mig-label">Převést poznámky</span></button></div></div></div>';
+        '<div class="st-acts"><button type="button" class="drive-toolbar-btn" data-migrate-ann="1"><span id="st-mig-label">Převést poznámky</span></button></div></div></div>' +
+        '<div class="dashboard-card st-card"><div class="st-row st-row-seg"><div class="st-t"><div class="st-name">Zapsat evidenční čísla na Disk</div><div class="st-desc">Zapíše evidenční číslo (i číslo skladby z repertoáru) ke každému souboru na Google Disku. Číslo pak přežije přepočet stromu i přesun souboru. Nic se nemaže a opakované spuštění doplní jen to, co chybí.</div></div>' +
+        '<div class="st-acts"><button type="button" class="drive-toolbar-btn" data-backfill-evid="1"><span id="st-evid-label">Zapsat čísla</span></button></div></div></div>';
     }
     var vis = dashboardCards(), hidden = S.dashboard.hidden;
     var shown = vis.map(function (id) {
@@ -161,7 +163,7 @@
     area.innerHTML = pageHtml(); area.scrollTop = mt; if (document.scrollingElement) document.scrollingElement.scrollTop = top;
   }
   function onClick(e) {
-    var t = e.target.closest && e.target.closest("[data-theme],[data-hide],[data-show],[data-reset],[data-back],[data-check-update],[data-migrate-ann],[data-go]");
+    var t = e.target.closest && e.target.closest("[data-theme],[data-hide],[data-show],[data-reset],[data-back],[data-check-update],[data-migrate-ann],[data-backfill-evid],[data-go]");
     if (!t || !area || !area.contains(t)) return;
     if (t.dataset.theme) return setTheme(t.dataset.theme);
     if (t.dataset.checkUpdate) {
@@ -169,6 +171,7 @@
       return (window.tenVersionCheck ? window.tenVersionCheck(true) : Promise.resolve(null)).then(function (r) { var l2 = document.getElementById("st-upd-label"); if (l2) l2.textContent = r === false ? "Máte nejnovější verzi" : r === null ? "Nepodařilo se zjistit" : "Nová verze " + r; });
     }
     if (t.dataset.migrateAnn) return migrateAnnotations();
+    if (t.dataset.backfillEvid) return backfillEvid();
     if (t.dataset.go) return go(t.dataset.go, true);
     if (t.dataset.back) { if (!VIEW) return back(); if (history.state && history.state.stView) return history.back(); return go(null, false); }
     if (t.dataset.hide) return hide(t.dataset.hide);
@@ -226,6 +229,27 @@
       if (lb) lb.textContent = "Převést poznámky";
       window.tenDialog.alert("Převedeno vrstev: " + done.copied + ".", { title: "Převod poznámek" });
     } catch (e) { if (lb) lb.textContent = "Převést poznámky"; window.tenDialog.alert(e.message || "Převod se nepodařil.", { title: "Převod poznámek" }); }
+  }
+  // Evidenční čísla ke stávajícím souborům na Disku (funkce backfillEvidProps, jen správce): nejdřív spočítá, po potvrzení zapisuje po dávkách
+  async function backfillEvid() {
+    var c = ctx(), call = function (body) { return c.auth.currentUser.getIdToken().then(function (tok) { return fetch(c.FUNCTIONS.backfillEvidProps, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Chyba"); return j; }); }); }); };
+    var lb = document.getElementById("st-evid-label"), T = "Evidenční čísla na Disku", idle = function () { var l = document.getElementById("st-evid-label"); if (l) l.textContent = "Zapsat čísla"; };
+    if (lb) lb.textContent = "Zjišťuji…";
+    try {
+      var plan = await call({});
+      idle();
+      if (!plan.total) return window.tenDialog.alert("Není co zapisovat, všechny soubory s číslem už ho mají na Disku.", { title: T });
+      if (!(await window.tenDialog.confirm("K zapsání je " + plan.total + " souborů. Zapsat evidenční čísla na Disk?", { title: T, ok: "Zapsat" }))) return;
+      var done = 0, failed = 0, left = plan.total;
+      for (var i = 0; i < 40 && left > 0; i++) {
+        var l2 = document.getElementById("st-evid-label"); if (l2) l2.textContent = "Zapisuji… " + done + " z " + plan.total;
+        var r = await call({ apply: true, limit: 400 });
+        done += r.done; failed += r.failed; left = r.remaining;
+        if (!r.done) break;   // nic se nezapsalo (např. chyba Disku): neopakovat naprázdno
+      }
+      idle();
+      window.tenDialog.alert("Zapsáno: " + done + (failed ? ". Nepovedlo se: " + failed + " (zkuste to později znovu)." : ".") + (left > 0 && !failed ? " Zbývá: " + left + ", spusťte znovu." : ""), { title: T });
+    } catch (e) { idle(); window.tenDialog.alert(e.message || "Zápis se nepodařil.", { title: T }); }
   }
   function back() { var t = window.__tenSettingsBack; if (typeof t === "function") t(); }
   function render(el) {
